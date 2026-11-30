@@ -5446,7 +5446,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1033 · 29 nov 2026';
+const APPVERSIE='v1034 · 30 nov 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -21441,8 +21441,10 @@ async function sheetBetaalProducten(){
   if(!BLP){ sheet('Product kiezen','<p class="wdleeg">Producten ophalen uit Shopify…</p>','');
     try{ BLP=(await roep('betaalProducten',{})).producten||[] }catch(e){ toast(fout(e)); return sheetBetaallink() } }
   sheet('Product kiezen',`<div class="gl">${BLP.map((p,i)=>`<button type="button" class="shrij" data-blp="${i}">
-      <span class="shn">${esc(p.titel)}${p.variant?`<small>${esc(p.variant)}</small>`:''}</span><span class="shw">${blEuro(p.prijs)}</span>${svg(I.plus)}</button>`).join('')||'<p class="wdleeg">Geen actieve producten.</p>'}</div>`,'');
+      <span class="shn">${esc(p.titel)}${p.variant?`<small>${esc(p.variant)}</small>`:''}</span><span class="shw">${blEuro(p.prijs)}</span>${svg(I.plus)}</button>`).join('')||'<p class="wdleeg">Geen actieve producten.</p>'}
+      <button type="button" class="shrij" id="blpSleeve"><span class="shn">Gepersonaliseerde sleeve<small>vaste prijs per partij · 21% btw</small></span><span class="shw">partij</span>${svg(I.plus)}</button></div>`,'');
   sheetTerugZet(sheetBetaallink);
+  $('#blpSleeve').onclick=sheetBetaalSleeve;
   $$('#sheetBody [data-blp]').forEach(b=>b.onclick=()=>{ const p=BLP[+b.dataset.blp];
     const al=BL.regels.find(x=>x.variantId===p.variantId); if(al) al.aantal++; else BL.regels.push({variantId:p.variantId,titel:p.titel,variant:p.variant,prijs:p.prijs,aantal:1});
     sheetBetaallink() });
