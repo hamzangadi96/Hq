@@ -5446,7 +5446,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1034 · 30 nov 2026';
+const APPVERSIE='v1035 · 30 nov 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -21380,7 +21380,7 @@ function sheetBetaallink(){
     `<div class="gl">${BL.regels.map(rij).join('')}
        <button type="button" class="lgnieuw" id="blProd">${svg(I.plus)}Product</button>
        <button type="button" class="lgnieuw" id="blEigen">${svg(I.plus)}Eigen bedrag</button>
-       <button type="button" class="lgnieuw" id="blSleeve">${svg(I.plus)}Sleeves (vaste prijs per partij)</button></div>
+       <button type="button" class="lgnieuw" id="blSleeve">${svg(I.plus)}Eigen product per partij</button></div>
      <div class="veld"><label>Bezorgen</label>
        <div class="duo" id="blVz"><button data-v="verzenden" class="${BL.vz==='verzenden'?'aan':''}">Verzenden</button>
          <button data-v="ophalen" class="${BL.vz==='ophalen'?'aan':''}">Ophalen</button></div>
@@ -21427,7 +21427,7 @@ function sheetBetaallink(){
       const res=await roep('maakBetaallink',{regels:BL.regels.map(x=>x.variantId?{variantId:x.variantId,aantal:x.aantal}:{titel:x.stuks?x.titel+' ('+x.stuks+' stuks)':x.titel,prijs:x.prijs,aantal:x.aantal}),
         verzending:{soort:BL.vz,prijs:BL.vzPrijs},notitie:BL.notitie,korting:BL.kW>0?{soort:BL.kS,waarde:BL.kW}:null,email:BL.mail||'',geenStempels:!blStempelsAan()});
       const l=Object.assign({},res.link,{datum:vandaag(),
-        regels:BL.regels.map(x=>Object.assign({titel:x.titel+(x.variant&&!String(x.titel).includes(x.variant)?' · '+x.variant:''),aantal:x.aantal,prijs:x.prijs},x.stuks?{stuks:x.stuks,btw:'rest'}:{})),
+        regels:BL.regels.map(x=>Object.assign({titel:x.titel+(x.variant&&!String(x.titel).includes(x.variant)?' · '+x.variant:''),aantal:x.aantal,prijs:x.prijs},x.stuks?{stuks:x.stuks,btw:x.btw||'rest'}:{})),
         korting:blKorting(),kortingTekst:BL.kW>0&&BL.kS==='pct'?String(BL.kW).replace('.',',')+'%':'',kortingPct:BL.kW>0&&BL.kS==='pct'?BL.kW:0,
         verzending:BL.vz==='verzenden'?(BL.vzPrijs||0):0,ophalen:BL.vz==='ophalen',stempels:res.klant&&blStempelsAan()?{spaar:res.spaar||0}:null,geenStempels:!blStempelsAan()});
       if(res.klant) BLKLANT[res.link.id]=res.klant;
@@ -21442,7 +21442,7 @@ async function sheetBetaalProducten(){
     try{ BLP=(await roep('betaalProducten',{})).producten||[] }catch(e){ toast(fout(e)); return sheetBetaallink() } }
   sheet('Product kiezen',`<div class="gl">${BLP.map((p,i)=>`<button type="button" class="shrij" data-blp="${i}">
       <span class="shn">${esc(p.titel)}${p.variant?`<small>${esc(p.variant)}</small>`:''}</span><span class="shw">${blEuro(p.prijs)}</span>${svg(I.plus)}</button>`).join('')||'<p class="wdleeg">Geen actieve producten.</p>'}
-      <button type="button" class="shrij" id="blpSleeve"><span class="shn">Gepersonaliseerde sleeve<small>vaste prijs per partij · 21% btw</small></span><span class="shw">partij</span>${svg(I.plus)}</button></div>`,'');
+      <button type="button" class="shrij" id="blpSleeve"><span class="shn">Eigen product per partij<small>zelf invullen: wat, hoeveel stuks, totaalprijs</small></span><span class="shw">invullen</span>${svg(I.plus)}</button></div>`,'');
   sheetTerugZet(sheetBetaallink);
   $('#blpSleeve').onclick=sheetBetaalSleeve;
   $$('#sheetBody [data-blp]').forEach(b=>b.onclick=()=>{ const p=BLP[+b.dataset.blp];
@@ -21451,14 +21451,24 @@ async function sheetBetaalProducten(){
 }
 /* v1020: gepersonaliseerde sleeves — vaste prijs voor een hele partij, 21% btw (net als lint en kaartje) */
 function sheetBetaalSleeve(){
-  sheet('Sleeves',`<div class="veld"><label>Aantal sleeves</label><input class="inp" id="slA" type="text" inputmode="numeric" value="75"></div>
-    <div class="veld"><label>Vaste prijs voor de hele partij (incl. 21% btw)</label><input class="inp" id="slP" type="text" inputmode="decimal" value="194,50"></div>
-    <p class="hint">Op de factuur staat het aantal, geen stukprijs, en de korting die je hieronder kiest telt ook voor de sleeves.</p>`,
+  /* v1035: open partij-regel: zelf product, aantal stuks, totaalprijs en btw invullen */
+  const st={btw:'rest'};
+  const teken=()=>{
+  sheet('Product per partij',`<div class="veld"><label>Wat is het?</label><input class="inp" id="slT" placeholder="Bijv. Gepersonaliseerde sleeve" value="${esc(st.t||'')}"></div>
+    <div class="veld"><label>Aantal stuks</label><input class="inp" id="slA" type="text" inputmode="numeric" placeholder="Bijv. 75" value="${esc(st.a||'')}"></div>
+    <div class="veld"><label>Totaalprijs voor alle stuks (incl. btw)</label><input class="inp" id="slP" type="text" inputmode="decimal" placeholder="0,00" value="${esc(st.p||'')}"></div>
+    <div class="veld"><label>Btw</label><div class="duo" id="slB"><button type="button" data-v="rest" class="${st.btw==='rest'?'aan':''}">21%</button><button type="button" data-v="eten" class="${st.btw==='eten'?'aan':''}">9%</button></div></div>
+    <p class="hint">21% voor verpakking, sleeves en kado-opties; 9% voor eten. Op de factuur staat het aantal stuks met de totaalprijs, geen stukprijs. De korting die je hierna kiest telt ook voor deze regel.</p>`,
     `<button class="prim" style="margin-top:0" id="slOk">Toevoegen</button>`);
   sheetTerugZet(sheetBetaallink);
-  $('#slOk').onclick=()=>{ const a=parseInt($('#slA').value,10), v=getalIn($('#slP').value);
-    if(!(a>0)) return toast('Vul het aantal in.'); if(isNaN(v)||v<=0) return toast('Vul de prijs in.');
-    BL.regels.push({titel:'Gepersonaliseerde sleeve',prijs:Math.round(v*100)/100,aantal:1,stuks:a,btw:'rest'}); sheetBetaallink() };
+  const lees=()=>{ st.t=$('#slT').value; st.a=$('#slA').value; st.p=$('#slP').value };
+  $$('#slB button').forEach(b=>b.onclick=()=>{ lees(); st.btw=b.dataset.v; teken() });
+  $('#slOk').onclick=()=>{ lees(); const t=st.t.trim(), a=parseInt(st.a,10), v=getalIn(st.p);
+    if(!t) return toast('Vul in wat het is.');
+    if(!(a>0)) return toast('Vul het aantal stuks in.'); if(isNaN(v)||v<=0) return toast('Vul de totaalprijs in.');
+    BL.regels.push({titel:t,prijs:Math.round(v*100)/100,aantal:1,stuks:a,btw:st.btw}); sheetBetaallink() };
+  };
+  teken();
 }
 function sheetBetaalEigen(){
   sheet('Eigen bedrag',`<div class="veld"><label>Omschrijving</label><input class="inp" id="beT" placeholder="Bijv. Bonbons op maat"></div>
@@ -21480,7 +21490,7 @@ function blFactuurHTML(l,klant){
   if(!l.factuurNr){ l.factuurNr=volgendFactuurNr(); l.factuurDatum=vandaag(); bewaarNu() }
   const kl=klant&&typeof klant==='object'?klant:{naam:klant||''};
   const pct=l.kortingPct||0;
-  const regels=alsLijst(l.regels).map(x=>x.stuks?{oms:x.titel,aantal:x.stuks,prijs:x.prijs/x.stuks,btw:BTW_REST,korting:pct,partij:true,detail:'Vaste prijs voor '+x.stuks+' stuks: '+euro(x.prijs)+' incl. btw'}
+  const regels=alsLijst(l.regels).map(x=>x.stuks?{oms:x.titel,aantal:x.stuks,prijs:x.prijs/x.stuks,btw:x.btw==='eten'?BTW_ETEN:BTW_REST,korting:pct,partij:true,detail:'Vaste prijs voor '+x.stuks+' stuks: '+euro(x.prijs)+' incl. btw'}
     :{oms:x.titel,aantal:x.aantal,prijs:x.prijs,btw:BTW_ETEN,korting:pct});
   if(l.verzending) regels.push({oms:'Verzending',aantal:1,prijs:l.verzending,btw:BTW_REST});
   if(l.ophalen) regels.push({oms:'Ophalen in Drunen',aantal:1,prijs:0,btw:BTW_ETEN});
