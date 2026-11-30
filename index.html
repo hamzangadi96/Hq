@@ -5446,7 +5446,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1036 · 30 nov 2026';
+const APPVERSIE='v1037 · 30 nov 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -21363,7 +21363,10 @@ let BL=null, BLP=null;
 const blEuro=n=>'€ '+(Math.round(n*100)/100).toFixed(2).replace('.',',');
 function blSub(){ return BL.regels.reduce((t,x)=>t+(x.prijs||0)*(x.aantal||1),0) }
 function blKorting(){ const sub=blSub(), w=BL.kW||0; if(!(w>0)) return 0; return Math.min(sub, BL.kS==='pct'?Math.round(sub*Math.min(w,100))/100:w) }
-function blTotaal(){ return blSub()-blKorting()+(BL.vz==='verzenden'?(BL.vzPrijs||0):0) }
+function blTotaal(){ return blSub()-blKorting()+(BL.vz==='verzenden'?(BL.vzPrijs||0):BL.vz==='bezorgen'?(BL.bzPrijs||0):0) }
+/* v1037: smaken om te kiezen bij een betaallink (actieve smaken uit HQ) */
+function blSmaakOpties(){ return alsLijst(S.recepten).filter(r=>r&&r.naam&&!r.archief).map(r=>r.naam).sort((a,b)=>a.localeCompare(b,'nl')) }
+function blBezorgTitel(d){ return 'Bezorgen'+(d?' op '+kort(new Date(d+'T12:00:00')):'') }
 /* stempels: standaard ja, maar nee zodra er korting op zit (tenzij je zelf kiest) */
 const blStempelsAan=()=>typeof BL.st==='boolean'?BL.st:!(BL.kW>0);
 function sheetBetaallink(){
@@ -21382,15 +21385,22 @@ function sheetBetaallink(){
        <button type="button" class="lgnieuw" id="blEigen">${svg(I.plus)}Eigen bedrag</button>
        <button type="button" class="lgnieuw" id="blSleeve">${svg(I.plus)}Eigen product per partij</button></div>
      <div class="veld"><label>Bezorgen</label>
-       <div class="duo" id="blVz"><button data-v="verzenden" class="${BL.vz==='verzenden'?'aan':''}">Verzenden</button>
+       <div class="duo" id="blVz" style="display:grid;grid-template-columns:repeat(3,1fr)"><button data-v="verzenden" class="${BL.vz==='verzenden'?'aan':''}">Verzenden</button>
+         <button data-v="bezorgen" class="${BL.vz==='bezorgen'?'aan':''}">Bezorgen</button>
          <button data-v="ophalen" class="${BL.vz==='ophalen'?'aan':''}">Ophalen</button></div>
+       ${BL.vz==='bezorgen'?`<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="geen" style="flex:1">Bezorgkosten <small>(0 = gratis)</small></span>
+         <input class="inp" id="blBzP" type="text" inputmode="decimal" style="width:110px;text-align:right" value="${String(BL.bzPrijs||0).replace('.',',')}"></div>
+         <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="geen" style="flex:1">Bezorgdatum</span>
+         <input class="inp" id="blBzD" type="date" style="width:170px" value="${esc(BL.bzDatum||'')}"></div>`:''}
        ${BL.vz==='verzenden'?`<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span class="geen" style="flex:1">Verzendkosten</span>
          <input class="inp" id="blVzP" type="text" inputmode="decimal" style="width:110px;text-align:right" value="${String(BL.vzPrijs).replace('.',',')}"></div>`:''}</div>
      <div class="veld"><label>Korting <span style="text-transform:none;font-weight:500">(over de producten)</span></label>
        <div style="display:flex;gap:8px;align-items:center">
          <div class="duo" id="blKs" style="flex:1"><button data-v="pct" class="${BL.kS==='pct'?'aan':''}">%</button><button data-v="euro" class="${BL.kS==='euro'?'aan':''}">€</button></div>
          <input class="inp" id="blKw" type="text" inputmode="decimal" style="width:110px;text-align:right" placeholder="0" value="${BL.kW?String(BL.kW).replace('.',','):''}"></div></div>
-     <div class="veld"><label>Notitie bij de order <span style="text-transform:none;font-weight:500">(bijv. smaken)</span></label>
+     <div class="veld"><label>Gekozen smaken <span style="text-transform:none;font-weight:500">(komen op de factuur)</span></label>
+       <div class="chips" id="blSm" style="flex-wrap:wrap;overflow:visible">${blSmaakOpties().map(n=>`<button type="button" class="chip klein${(BL.smaken||[]).includes(n)?' aan':''}" data-blsm="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="geen">Geen smaken gevonden.</span>'}</div></div>
+     <div class="veld"><label>Notitie bij de order <span style="text-transform:none;font-weight:500">(bijv. aantallen per smaak)</span></label>
        <textarea class="inp" id="blNot" rows="2" placeholder="Bijv. 4× matcha aardbei, 4× pinda">${esc(BL.notitie)}</textarea></div>
      <div class="veld"><label>Stempels geven</label>
        <div class="duo" id="blSt"><button data-v="ja" class="${blStempelsAan()?'aan':''}">Ja</button><button data-v="nee" class="${blStempelsAan()?'':'aan'}">Nee</button></div>
@@ -21411,7 +21421,11 @@ function sheetBetaallink(){
   $$('#sheetBody [data-blaantal]').forEach(b=>b.onchange=()=>{ const n=parseInt(b.value,10), i=+b.dataset.blaantal; if(n>0) BL.regels[i].aantal=Math.min(n,999); else BL.regels.splice(i,1); sheetBetaallink() });
   $$('#sheetBody [data-blweg]').forEach(b=>b.onclick=()=>{ BL.regels.splice(+b.dataset.blweg,1); sheetBetaallink() });
   $('#blSleeve').onclick=sheetBetaalSleeve;
-  $$('#blVz button').forEach(b=>b.onclick=()=>{ BL.vz=b.dataset.v; S.blVz=BL.vz; bewaarNu(); sheetBetaallink() });
+  $$('#blVz button').forEach(b=>b.onclick=()=>{ BL.vz=b.dataset.v; if(BL.vz!=='bezorgen'){ S.blVz=BL.vz; bewaarNu() } sheetBetaallink() });
+  if($('#blBzP')) $('#blBzP').onchange=()=>{ const v=getalIn($('#blBzP').value); BL.bzPrijs=!isNaN(v)&&v>=0?Math.round(v*100)/100:0; sheetBetaallink() };
+  if($('#blBzD')) $('#blBzD').onchange=()=>{ BL.bzDatum=$('#blBzD').value||'' };
+  $$('#blSm [data-blsm]').forEach(b=>b.onclick=()=>{ const n=b.dataset.blsm; BL.smaken=BL.smaken||[];
+    BL.smaken=BL.smaken.includes(n)?BL.smaken.filter(x=>x!==n):BL.smaken.concat([n]); sheetBetaallink() });
   if($('#blVzP')) $('#blVzP').onchange=()=>{ const v=getalIn($('#blVzP').value); if(!isNaN(v)&&v>=0){ BL.vzPrijs=v; S.blVzPrijs=v; bewaarNu() } sheetBetaallink() };
   $('#blNot').oninput=()=>{ BL.notitie=$('#blNot').value };
   $('#blMail').oninput=()=>{ BL.mail=$('#blMail').value.trim() };
@@ -21426,11 +21440,11 @@ function sheetBetaallink(){
     const k=$('#blMaak'); k.disabled=true; k.textContent='Link maken…';
     try{
       const res=await roep('maakBetaallink',{regels:BL.regels.map(x=>x.variantId?{variantId:x.variantId,aantal:x.aantal}:{titel:x.stuks?x.titel+' ('+x.stuks+' stuks)':x.titel,prijs:x.prijs,aantal:x.aantal}),
-        verzending:{soort:BL.vz,prijs:BL.vzPrijs},notitie:BL.notitie,korting:BL.kW>0?{soort:BL.kS,waarde:BL.kW}:null,email:BL.mail||'',geenStempels:!blStempelsAan()});
+        verzending:BL.vz==='bezorgen'?{soort:'verzenden',prijs:BL.bzPrijs||0,titel:blBezorgTitel(BL.bzDatum)}:{soort:BL.vz,prijs:BL.vzPrijs},notitie:[(BL.smaken||[]).length?'Smaken: '+BL.smaken.join(', '):'',BL.notitie||''].filter(Boolean).join('\n'),korting:BL.kW>0?{soort:BL.kS,waarde:BL.kW}:null,email:BL.mail||'',geenStempels:!blStempelsAan()});
       const l=Object.assign({},res.link,{datum:vandaag(),
         regels:BL.regels.map(x=>Object.assign({titel:x.titel+(x.variant&&!String(x.titel).includes(x.variant)?' · '+x.variant:''),aantal:x.aantal,prijs:x.prijs},x.stuks?{stuks:x.stuks,btw:x.btw||'rest'}:{})),
         korting:blKorting(),kortingTekst:BL.kW>0&&BL.kS==='pct'?String(BL.kW).replace('.',',')+'%':'',kortingPct:BL.kW>0&&BL.kS==='pct'?BL.kW:0,
-        verzending:BL.vz==='verzenden'?(BL.vzPrijs||0):0,ophalen:BL.vz==='ophalen',stempels:res.klant&&blStempelsAan()?{spaar:res.spaar||0}:null,geenStempels:!blStempelsAan()});
+        verzending:BL.vz==='verzenden'?(BL.vzPrijs||0):BL.vz==='bezorgen'?(BL.bzPrijs||0):0,ophalen:BL.vz==='ophalen',bezorgen:BL.vz==='bezorgen'?{datum:BL.bzDatum||''}:null,smaken:(BL.smaken||[]).slice(),stempels:res.klant&&blStempelsAan()?{spaar:res.spaar||0}:null,geenStempels:!blStempelsAan()});
       if(res.klant) BLKLANT[res.link.id]=res.klant;
       if(res.klant) toast(res.nieuw?'Nieuwe klant aangemaakt; stempels gaan naar '+res.klant+'.':'Gekoppeld aan '+res.klant+'; die krijgt de stempels.');
       S.betaallinks=alsLijst(S.betaallinks).concat([l]).slice(-50); bewaarNu();
@@ -21492,8 +21506,12 @@ function blFactuurHTML(l,klant){
   const kl=klant&&typeof klant==='object'?klant:{naam:klant||''};
   const pct=l.kortingPct||0;
   const regels=alsLijst(l.regels).map(x=>x.stuks?{oms:x.titel,aantal:x.stuks,prijs:x.prijs/x.stuks,btw:x.btw==='eten'?BTW_ETEN:BTW_REST,korting:pct,partij:true,detail:'Vaste prijs voor '+x.stuks+' stuks: '+euro(x.prijs)+' incl. btw'}
-    :{oms:x.titel,aantal:x.aantal,prijs:x.prijs,btw:BTW_ETEN,korting:pct});
-  if(l.verzending) regels.push({oms:'Verzending',aantal:1,prijs:l.verzending,btw:BTW_REST});
+    :{oms:x.titel,aantal:x.aantal,prijs:x.prijs,btw:/kaartje|lintje|sleeve|giftcard/i.test(x.titel||'')?BTW_REST:BTW_ETEN,korting:pct});
+  const sm=alsLijst(l.smaken);
+  if(sm.length){ const doel=regels.find((r,i)=>!/kaartje|lintje|sleeve|giftcard/i.test(r.oms||''))||regels[0];
+    if(doel) doel.detail=(doel.detail?doel.detail+'\n':'')+'Smaken: '+sm.join(', ') }
+  if(l.bezorgen) regels.push({oms:blBezorgTitel(l.bezorgen.datum),aantal:1,prijs:l.verzending||0,btw:BTW_REST});
+  else if(l.verzending) regels.push({oms:'Verzending',aantal:1,prijs:l.verzending,btw:BTW_REST});
   if(l.ophalen) regels.push({oms:'Ophalen in Drunen',aantal:1,prijs:0,btw:BTW_ETEN});
   return factuur2HTML({nr:l.factuurNr,datum:l.factuurDatum||l.datum,referentie:l.naam||'',
     klant:{naam:kl.naam||'',regels:String(kl.adres||'').split(/\n/).concat(kl.contact?String(kl.contact).split(/\n/):[]),kvk:kl.kvk||'',btw:kl.btw||''},
@@ -21526,7 +21544,9 @@ function blTekst(l,metFactuur){
   const e=n=>blEuro(n).replace(' ','\u00a0');
   const regels=alsLijst(l.regels).map(x=>x.aantal+'× '+x.titel+'  '+e(x.prijs*x.aantal));
   if(l.korting) regels.push('Korting'+(l.kortingTekst?' '+l.kortingTekst:'')+'  −\u00a0'+e(l.korting));
-  if(l.verzending) regels.push('Verzending  '+e(l.verzending));
+  if(alsLijst(l.smaken).length) regels.push('Smaken: '+alsLijst(l.smaken).join(', '));
+  if(l.bezorgen) regels.push(blBezorgTitel(l.bezorgen.datum)+'  '+(l.verzending?e(l.verzending):'gratis'));
+  else if(l.verzending) regels.push('Verzending  '+e(l.verzending));
   if(l.ophalen) regels.push('Ophalen in Drunen');
   const link=l.kort?(String(l.kort).startsWith('http')?l.kort:'https://'+l.kort):l.url;
   /* stempels: €25 aan producten (na korting, zonder verzending) = 1 stempel, max 6 per kaart */
