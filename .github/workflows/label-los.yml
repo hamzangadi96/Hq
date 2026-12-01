@@ -1,0 +1,56 @@
+name: Los verzendlabel (MyParcel, zonder order)
+on:
+  workflow_dispatch:
+    inputs:
+      ontvanger: { description: 'JSON: {person,company,street,number,postal_code,city,cc}', required: true }
+      referentie: { description: 'Labeltekst', required: false, default: 'Cacaoboetiek' }
+      pakket: { description: '6 = klein pakket, 1 = pakket', required: false, default: '6' }
+permissions:
+  contents: write
+jobs:
+  l:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - env:
+          FIREBASE_SLEUTEL: ${{ secrets.FIREBASE_SLEUTEL }}
+          ONTV: ${{ github.event.inputs.ontvanger }}
+          REF: ${{ github.event.inputs.referentie }}
+          PAKKET: ${{ github.event.inputs.pakket }}
+        run: |
+          printf '%s' "$FIREBASE_SLEUTEL" > "$RUNNER_TEMP/s.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/s.json"
+          npm i -g firebase-tools >/dev/null 2>&1
+          firebase database:get /geheim/WAGUngBbc9YWpZBV8DECs0UCnIy1/myparcel --project cacaoboetiek-hq > g.json
+          rm -f "$RUNNER_TEMP/s.json"
+          mkdir -p w && cd w && npm init -y >/dev/null && npm i pdf-lib@1.17.1 >/dev/null 2>&1
+          node -e '
+          const fs=require("fs"); const g=require("../g.json"); const {PDFDocument,degrees}=require("pdf-lib");
+          const h=x=>Object.assign({Authorization:"bearer "+Buffer.from(String(g.sleutel)).toString("base64"),"User-Agent":"CacaoboetiekHQ/1"},x||{});
+          (async()=>{
+            const ont=JSON.parse(process.env.ONTV); ont.cc=(ont.cc||"NL").toUpperCase(); ont.postal_code=String(ont.postal_code||"").replace(/\s+/g,"").toUpperCase();
+            const z={reference_identifier:process.env.REF,recipient:ont,options:{package_type:Number(process.env.PAKKET||6),label_description:process.env.REF},carrier:1};
+            const r=await fetch("https://api.myparcel.nl/shipments",{method:"POST",headers:h({"Content-Type":"application/vnd.shipment+json;charset=utf-8;version=1.1"}),body:JSON.stringify({data:{shipments:[z]}})});
+            const t=await r.text(); if(!r.ok){ console.log("MISLUKT",r.status,t.slice(0,400)); process.exit(1) }
+            const id=((JSON.parse(t).data||{}).ids||[])[0]; const mp=id&&(id.id||id); console.log("ZENDING",mp);
+            const p=await fetch("https://api.myparcel.nl/shipment_labels/"+mp+"?format=A6",{headers:h({Accept:"application/pdf"})});
+            if(!p.ok){ console.log("LABEL MISLUKT",p.status,(await p.text()).slice(0,300)); process.exit(1) }
+            const src=await PDFDocument.load(Buffer.from(await p.arrayBuffer())), uit=await PDFDocument.create();
+            const mm=v=>v*72/25.4, W=mm(102), H=mm(152);
+            for(const ep of await uit.embedPages(src.getPages())){ const pg=uit.addPage([W,H]); const l=ep.width>ep.height; const bw=l?ep.height:ep.width, bh=l?ep.width:ep.height;
+              const s=Math.min(W/bw,H/bh), w=bw*s, hh=bh*s, x=(W-w)/2, y=(H-hh)/2;
+              if(l) pg.drawPage(ep,{x:x+w,y,xScale:s,yScale:s,rotate:degrees(90)}); else pg.drawPage(ep,{x,y,xScale:s,yScale:s}); }
+            fs.writeFileSync("../label.pdf",Buffer.from(await uit.save()));
+            const b=await fetch("https://api.myparcel.nl/shipments/"+mp,{headers:h()}); const zz=(((await b.json()).data||{}).shipments||[])[0]||{}; console.log("BARCODE",zz.barcode||"-");
+          })().catch(e=>{console.log("MISLUKT",e.message);process.exit(1)});'
+          cd .. && rm -f g.json
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in label.pdf -out label.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey .github/dump-pub.pem -in k.bin -out k.enc
+          rm -f label.pdf k.bin
+          mkdir out && mv label.enc k.enc out/ && cd out
+          git init -q && git checkout -q -b label-tijdelijk
+          git -c user.name=hq -c user.email=hq@localhost add . && git -c user.name=hq -c user.email=hq@localhost commit -qm label
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" label-tijdelijk
