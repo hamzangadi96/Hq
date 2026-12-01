@@ -1,0 +1,46 @@
+name: Verzendlabel maken (MyParcel, via HQ-functie)
+on:
+  workflow_dispatch:
+    inputs:
+      orders: { description: 'Shopify order-id(s), komma-gescheiden', required: true }
+      pakket: { description: 'klein of normaal', required: false, default: 'klein' }
+permissions:
+  contents: write
+jobs:
+  l:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - env:
+          FIREBASE_SLEUTEL: ${{ secrets.FIREBASE_SLEUTEL }}
+          ORDERS: ${{ github.event.inputs.orders }}
+          PAKKET: ${{ github.event.inputs.pakket }}
+        run: |
+          printf '%s' "$FIREBASE_SLEUTEL" > "$RUNNER_TEMP/s.json"
+          mkdir -p w && cd w && npm init -y >/dev/null && npm i firebase-admin@12 >/dev/null 2>&1
+          node -e '
+          const admin=require("firebase-admin"); const fs=require("fs");
+          admin.initializeApp({credential:admin.credential.cert(require(process.env.RUNNER_TEMP+"/s.json"))});
+          (async()=>{
+            const ct=await admin.auth().createCustomToken("WAGUngBbc9YWpZBV8DECs0UCnIy1");
+            const t=await (await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=AIzaSyBfQzwDkM6AulORLzfwGkfIx-9pR4qDQak",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:ct,returnSecureToken:true})})).json();
+            if(!t.idToken) throw new Error("geen idToken "+JSON.stringify(t).slice(0,200));
+            const orders=process.env.ORDERS.split(",").map(s=>s.trim()).filter(Boolean);
+            const r=await fetch("https://europe-west1-cacaoboetiek-hq.cloudfunctions.net/labelsMaken",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t.idToken},body:JSON.stringify({data:{orders,formaat:"L102",pakket:process.env.PAKKET||"klein"}})});
+            const j=await r.json(); const res=j.result||{};
+            console.log("STATUS",r.status,"AANTAL",res.aantal||0,"FOUT",JSON.stringify(res.fout||j.error||null));
+            if(res.pdf) fs.writeFileSync("../label.pdf",Buffer.from(res.pdf,"base64"));
+          })().catch(e=>{console.log("MISLUKT",e.message);process.exit(1)});'
+          cd .. && rm -f "$RUNNER_TEMP/s.json"
+          if [ -f label.pdf ]; then
+            openssl rand -out k.bin 32
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in label.pdf -out label.enc -pass file:k.bin
+            openssl pkeyutl -encrypt -pubin -inkey .github/dump-pub.pem -in k.bin -out k.enc
+            rm -f label.pdf k.bin
+            mkdir out && mv label.enc k.enc out/ && cd out
+            git init -q && git checkout -q -b label-tijdelijk
+            git -c user.name=hq -c user.email=hq@localhost add . && git -c user.name=hq -c user.email=hq@localhost commit -qm label
+            git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" label-tijdelijk
+          fi
