@@ -1,0 +1,33 @@
+name: Dozen per kleur tellen (alleen aantallen)
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - env: { FIREBASE_SLEUTEL: '${{ secrets.FIREBASE_SLEUTEL }}' }
+        run: |
+          printf '%s' "$FIREBASE_SLEUTEL" > "$RUNNER_TEMP/s.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/s.json"
+          npm i -g firebase-tools >/dev/null 2>&1
+          firebase database:get /geheim/WAGUngBbc9YWpZBV8DECs0UCnIy1/shopify --project cacaoboetiek-hq > g.json
+          rm -f "$RUNNER_TEMP/s.json"
+          node -e '
+          const g=require("./g.json");
+          (async()=>{
+            let t=g.token; if(!(t&&g.verloopt>Date.now())){ const r=await fetch("https://"+g.winkel+"/admin/oauth/access_token",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({client_id:g.klant_id,client_secret:g.geheim,grant_type:"client_credentials"})}); t=(await r.json()).access_token }
+            let url="https://"+g.winkel+"/admin/api/2026-01/orders.json?status=any&limit=250&fields=name,cancelled_at,financial_status,created_at,line_items";
+            const tel={}, oud={}; let n=0;
+            while(url){ const r=await fetch(url,{headers:{"X-Shopify-Access-Token":t}}); const j=await r.json();
+              for(const o of j.orders||[]){ if(o.cancelled_at) continue; const ref=/refunded/.test(o.financial_status)&&o.financial_status!=="partially_refunded"; n++;
+                for(const li of o.line_items||[]){ const p={}; (li.properties||[]).forEach(x=>p[x.name]=x.value);
+                  const maat=/25/.test(li.title)?"25":/16/.test(li.title)?"16":null; if(!maat) continue;
+                  const k=p.Dooskleur? (p.Dooskleur+"").toLowerCase() : null;
+                  const key=(k?k:"[titel] "+li.title)+" | "+maat+(ref?" | terugbetaald":"");
+                  (k?tel:oud)[key]=((k?tel:oud)[key]||0)+li.quantity; } }
+              const l=r.headers.get("link")||""; const m=l.match(/<([^>]+)>;\s*rel="next"/); url=m?m[1]:null; }
+            console.log("ORDERS",n); for(const [k,v] of Object.entries(tel).sort()) console.log("KLEUR",k,v); for(const [k,v] of Object.entries(oud).sort()) console.log("OUD",k,v);
+          })().catch(e=>{console.log("MISLUKT",e.message);process.exit(1)});'
+          rm -f g.json
