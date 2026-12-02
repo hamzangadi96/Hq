@@ -3186,7 +3186,7 @@ exports.voorbereidZet = binnen('voorbereidZet', async req => {
    mogelijk; een liggend label wordt een kwartslag gedraaid zodat het het vel vult */
 async function opVel102(bron) {
   const { PDFDocument, degrees } = require('pdf-lib');
-  const mm = v => v * 72 / 25.4, W = mm(102), H = mm(152);
+  const W = 4 * 72, H = 6 * 72;   /* v1043: exact 4 × 6 inch, de maat van de Citizen-labelrol */
   const src = await PDFDocument.load(bron), uit = await PDFDocument.create();
   const pags = await uit.embedPages(src.getPages());
   for (const ep of pags) {

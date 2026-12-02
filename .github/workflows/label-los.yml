@@ -38,7 +38,7 @@ jobs:
             const p=await fetch("https://api.myparcel.nl/shipment_labels/"+mp+"?format=A6",{headers:h({Accept:"application/pdf"})});
             if(!p.ok){ console.log("LABEL MISLUKT",p.status,(await p.text()).slice(0,300)); process.exit(1) }
             const src=await PDFDocument.load(Buffer.from(await p.arrayBuffer())), uit=await PDFDocument.create();
-            const mm=v=>v*72/25.4, W=mm(102), H=mm(152);
+            const W=4*72, H=6*72;
             for(const ep of await uit.embedPages(src.getPages())){ const pg=uit.addPage([W,H]); const l=ep.width>ep.height; const bw=l?ep.height:ep.width, bh=l?ep.width:ep.height;
               const s=Math.min(W/bw,H/bh), w=bw*s, hh=bh*s, x=(W-w)/2, y=(H-hh)/2;
               if(l) pg.drawPage(ep,{x:x+w,y,xScale:s,yScale:s,rotate:degrees(90)}); else pg.drawPage(ep,{x,y,xScale:s,yScale:s}); }

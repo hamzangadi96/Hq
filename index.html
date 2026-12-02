@@ -5083,7 +5083,7 @@ button.hoofdkaart.hk2:active{background:var(--bg)}
 .vrsub{margin:0 0 12px}
 .et102vel{width:102mm;height:152mm;background:#fff;display:grid;grid-template-rows:76mm 76mm;font-family:Inter,Arial,sans-serif;color:#000}
 .et102vel *{color:#000!important;-webkit-font-smoothing:antialiased}
-.et102{box-sizing:border-box;height:76mm;padding:3mm 3.2mm 2.6mm;display:flex;flex-direction:column;overflow:hidden}
+.et102{box-sizing:border-box;height:76mm;padding:2mm 2mm 1.8mm;display:flex;flex-direction:column;overflow:hidden}
 .et102+.et102{border-top:.2mm dashed #000}
 .et102k{display:flex;align-items:center;justify-content:space-between;gap:3mm;margin-bottom:1.8mm}
 .et102b{font-size:10.5pt;font-weight:800;line-height:1.15}
@@ -5449,7 +5449,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1042 · 2 dec 2026';
+const APPVERSIE='v1043 · 2 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -21986,7 +21986,11 @@ async function pdfVanHtml(html,fmt){
   if(html.includes('assets/woordmerk.svg')){ try{ const png=await woordmerkPng(); html=html.split('src="assets/woordmerk.svg"').join('src="'+png+'"') }catch(e){} }
   if(!window.html2canvas) await laadPdfScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
   if(!window.jspdf) await laadPdfScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
-  const w=(fmt&&fmt.w)||210, hgt=(fmt&&fmt.h)||297;
+  let w=(fmt&&fmt.w)||210, hgt=(fmt&&fmt.h)||297;
+  /* v1043: labelvel exact 4 × 6 inch (101,6 × 152,4 mm) — de maat die de Citizen aan de iPhone
+     doorgeeft. Bij 102 × 152 koos de iPhone een andere papiermaat en verkleinde hij alles. */
+  const inch46=(w===102&&hgt===152);
+  if(inch46){ w=101.6; hgt=152.4 }
   const box=document.createElement('div'); box.style.cssText='position:fixed;left:-10000px;top:0;width:'+w+'mm;background:#fff';
   box.innerHTML=html; document.body.appendChild(box);
   try{
