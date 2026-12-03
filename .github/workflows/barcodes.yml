@@ -20,5 +20,7 @@ jobs:
           const h={Authorization:"bearer "+Buffer.from(String(g.sleutel)).toString("base64"),"User-Agent":"CacaoboetiekHQ/1"};
           (async()=>{ for(const [id,w] of Object.entries(o)){ if(!w||!w.myparcel_id||w.verzonden) continue;
             const r=await fetch("https://api.myparcel.nl/shipments/"+w.myparcel_id,{headers:h}); const z=(((await r.json()).data||{}).shipments||[])[0]||{};
-            console.log("RIJ",id,w.nummer||"",w.myparcel_id,z.barcode||"-",z.status||"",(z.recipient||{}).cc||"",(z.recipient||{}).postal_code||"") } })()'
+            console.log("RIJ",id,w.nummer||"",w.myparcel_id,z.barcode||"-",z.status||"",(z.recipient||{}).cc||"",(z.recipient||{}).postal_code||"") }
+            const r2=await fetch("https://api.myparcel.nl/shipments?size=25&page=1",{headers:h}); const L=(((await r2.json()).data||{}).shipments||[]);
+            for(const z of L) console.log("RECENT",z.id,z.created||"",z.reference_identifier||"-",z.barcode||"-",z.status||"",(z.recipient||{}).cc||"",(z.recipient||{}).postal_code||"") })()'
           rm -f g.json o.json "$RUNNER_TEMP/s.json"
