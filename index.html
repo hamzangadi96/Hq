@@ -5449,7 +5449,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1043 · 2 dec 2026';
+const APPVERSIE='v1044 · 3 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6411,7 +6411,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -7248,6 +7248,12 @@ function lotsKoppelen942(b){
   const dag=String(b.startDatum||vandaag());
   let n=0;
   bGrondstoffen(b).forEach(i=>{
+    /* v1044: batch met 'lotsVanaf': wat je vanaf die dag hebt ingescand gaat vóór (nieuwste levering in deze batch) */
+    if(b.lotsVanaf){
+      const vers=partijenVan(i.naam).filter(x=>x&&x.lot&&String(x.ontvangen||'').slice(0,10)>=b.lotsVanaf);
+      if(vers.length){ const nieuw=[...new Set(vers.map(x=>x.lot))]; const nu=lotLijst(b,i.naam);
+        if(!(b.lotsHand&&b.lotsHand[i.naam])&&nieuw.join('|')!==nu.join('|')){ b.lots[i.naam]=nieuw; n++ } return }
+    }
     if(lotLijst(b,i.naam).length) return;
     let ps=partijenVan(i.naam).filter(x=>x&&x.lot);
     /* v1024: hele woorden, anders kreeg 'Zout' het lot van 'Ongezouten hazelnoten' */
@@ -15213,6 +15219,20 @@ function eenmaligBatch22nov(){
     sub:'Actie: opnieuw getempereerd (afkoelen tot 27 °C, opwarmen naar 29–30 °C) en daarna gebruikt.'});
   lg({type:'afwijking',status:'fout',titel:'Kleur bleef bij een deel van de mallen in de mal (vooral oranje en groen; koper ging goed)',
     sub:'Vermoedelijke oorzaak: mallen gestapeld en te veel tegelijk in de koelkast, waardoor die tijdelijk opliep naar 9–12 °C en de mallen traag en ongelijk afkoelden. Een losse proefmal (schelpen, niet gestapeld) kwam wel goed los. Actie: nooit meer stapelen, koelkast eerst leeg op 5–8 °C, rondes van 8–10 mallen, deur dicht; volgende productie proef met mal los vs. mal in stapel.'});
+  return true;
+}
+/* v1044: melkproductie vr 4 dec, 6 smaken x 12 mallen; ingescand vanaf 3 dec gaat in deze batch */
+function eenmaligPlan4dec(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.plan4dec) return false;
+  S.eenmalig.plan4dec=Date.now();
+  S.planning=S.planning||[];
+  if(S.planning.some(p=>p&&p.datum==='2026-12-04')) return true;
+  const regels=PP_MELK.map(n=>(S.recepten||[]).find(r=>r&&r.naam===n&&!r.archief)).filter(Boolean)
+    .map(r=>{ let h=24; try{ h=malHoltes(r.id)||24 }catch(e){} return {receptId:r.id,mallen:12,aantal:12*h} });
+  if(!regels.length) return true;
+  S.planning.push({id:uid(),datum:'2026-12-04',chocolade:'melk',regels,levertijd:0,voorbereiding:[],gemaakt:vandaag(),lotsVanaf:'2026-12-03'});
+  S.productieplan={smaken:regels.map(r=>r.receptId),mallen:12,marge:10};
   return true;
 }
 /* v1041: klimaatkast ook vóór de productie 15 °C (Hamza, 1 dec) */
@@ -24678,7 +24698,7 @@ function planStart(id){
   const b={id:uid(),code:nieuweCode(),chocolade:p.chocolade,
     regels:JSON.parse(JSON.stringify(p.regels)),gestart:nu(),startDatum:vandaag(),
     status:'bezig',dagen:[],lots:{},logs:[],resultaat:null,
-    recepten:kopie,werkplan:S.werkplan.slice(),uitPlan:p.id};
+    recepten:kopie,werkplan:S.werkplan.slice(),uitPlan:p.id,lotsVanaf:p.lotsVanaf||undefined};
   try{ lotsKoppelen942(b) }catch(e){}
   S.batches.push(b);
   S.planning=S.planning.filter(x=>x.id!==id);
@@ -30293,7 +30313,9 @@ function sheetIngredienten(){
     lijst.forEach(i=>{
       const v=[...new Set($$(`.lotblok[data-ing="${esc(i.naam)}"] input[data-lot]`)
         .map(x=>x.value.trim()).filter(Boolean))];
+      const oud=(b.lots[i.naam]||[]).join('|');
       if(v.length) b.lots[i.naam]=v; else delete b.lots[i.naam];
+      if(v.join('|')!==oud){ b.lotsHand=b.lotsHand||{}; b.lotsHand[i.naam]=true }
     });
     const g=lijst.filter(i=>heeftLot(b,i.naam)).length, t=lijst.length;
     if(!g) return toast('Vul minimaal één lotnummer in.');
