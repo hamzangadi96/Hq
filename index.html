@@ -5449,7 +5449,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1046 · 3 dec 2026';
+const APPVERSIE='v1047 · 3 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6411,7 +6411,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -15219,6 +15219,20 @@ function eenmaligBatch22nov(){
     sub:'Actie: opnieuw getempereerd (afkoelen tot 27 °C, opwarmen naar 29–30 °C) en daarna gebruikt.'});
   lg({type:'afwijking',status:'fout',titel:'Kleur bleef bij een deel van de mallen in de mal (vooral oranje en groen; koper ging goed)',
     sub:'Vermoedelijke oorzaak: mallen gestapeld en te veel tegelijk in de koelkast, waardoor die tijdelijk opliep naar 9–12 °C en de mallen traag en ongelijk afkoelden. Een losse proefmal (schelpen, niet gestapeld) kwam wel goed los. Actie: nooit meer stapelen, koelkast eerst leeg op 5–8 °C, rondes van 8–10 mallen, deur dicht; volgende productie proef met mal los vs. mal in stapel.'});
+  return true;
+}
+/* v1047: 2× naar de boekhouder (Kobaltstraat Tilburg) op 18 en 22 okt, heen en terug (Hamza) */
+function eenmaligBoekhouderOkt(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.boekhouderOkt) return false;
+  S.eenmalig.boekhouderOkt=Date.now();
+  S.ritten=S.ritten||[];
+  const plek=a=>({tijd:'',lat:null,lon:null,adres:a,naam:null});
+  const THUIS='Tongelaar 34, Waalwijk', BH='Kobaltstraat, Tilburg';
+  ['2026-10-18','2026-10-22'].forEach(datum=>[['h',THUIS,BH],['t',BH,THUIS]].forEach(([k,a,b])=>{
+    const id='rit-bh-'+datum+'-'+k; if(S.ritten.some(x=>x&&x.id===id)) return;
+    S.ritten.push({id,datum,km:14.3,reden:'Boekhouder',zakelijk:true,bron:'register',retour:true,
+      opm:'Retourrit 14,3 km heen + 14,3 km terug',start:plek(a),eind:plek(b),standBegin:null,standEind:null,punten:0}) }));
   return true;
 }
 /* v1046: za 28 nov 3× naar de werkplaats i.p.v. 2× (Hamza) */
