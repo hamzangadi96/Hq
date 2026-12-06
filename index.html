@@ -5449,7 +5449,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1048 · 5 dec 2026';
+const APPVERSIE='v1049 · 6 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6411,7 +6411,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -15184,6 +15184,59 @@ function eenmaligAfsluit22nov(){
     sub:perSmaak.map(p=>naam(p.receptId)+' '+p.goed).join(' · ')+(afk?' — kleur bleef in de mal':'')});
   if(afk) b.logs.push({id:uid(),datum:'2026-11-23',tijd:'—',status:'let',type:'afwijking',
     titel:afk+' bonbons afgekeurd (kleur bleef in de mal)',sub:'Actie: apart gezet, niet voor verkoop als A-kwaliteit. Bestemming later besluiten (B-keuze, eigen gebruik of afvoeren) en vastleggen als derving.'});
+  return true;
+}
+/* v1049: telling 6 dec (WhatsApp-lijst mallen x 24). Witte batch 29 nov en melkbatch
+   4 dec afgerond met wat er geteld is; oude restjes (24 en 27 okt) eruit, zodat de
+   voorraad per smaak precies de telling is. Eenmalig. */
+function eenmaligTelling6dec(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.telling6dec) return false;
+  const bW=(S.batches||[]).find(x=>x&&x.code==='CB-20261129-01');
+  const bM=(S.batches||[]).find(x=>x&&x.code==='CB-20261204-01');
+  if(!bW||!bM) return false;
+  S.eenmalig.telling6dec=Date.now();
+  const id=n=>((S.recepten||[]).find(r=>r&&r.naam===n)||{}).id;
+  const telling={'Pinda & karamel':552,'Gezouten karamel':552,'Stroopwafel':444,'Biscoff & karamel':396,'Dubai':372,'Cappuccino & hazelnoot':324,
+    'Vanille & blauwe bessen':288,'Amandel & mango':276,'Dubai (wit)':252,'Vanille & hazelnoot':252,'Matcha & aardbei':240,'Pistache & rode vruchten':216};
+  const saldo=(rid,lot)=>(S.mutaties||[]).filter(m=>m&&m.receptId===rid&&(lot===undefined||m.lot===lot)).reduce((t,m)=>t+(+m.aantal||0),0);
+  const sluit=(b,datum)=>{
+    if(b.status==='klaar') return;
+    try{ stopWerk(b) }catch(e){} try{ lotsKoppelen942(b) }catch(e){}
+    const perSmaak=b.regels.map(rg=>{ const naam=(receptVan(b,rg.receptId)||{}).naam; const t=telling[naam];
+      if(t===undefined) return {receptId:rg.receptId,goed:rg.aantal,afkeur:0};
+      /* wat al van deze smaak in oudere melkbatch 22 nov lag, telt mee in de telling */
+      const oud=b===bM?Math.max(0,saldo(rg.receptId,'CB-20261122-01')):0;
+      const goed=Math.max(0,t-oud);
+      if(goed>rg.aantal){ rg.aantal=goed; rg.mallen=Math.round(goed/24*2)/2 }
+      return {receptId:rg.receptId,goed,afkeur:rg.aantal-goed} });
+    const goed=perSmaak.reduce((s,x)=>s+x.goed,0), afk=perSmaak.reduce((s,x)=>s+x.afkeur,0);
+    b.resultaat={goed,afkeur:afk,perSmaak}; b.status='klaar'; b.eind='—'; b.eindDatum=datum;
+    try{ perSmaak.filter(ps=>ps.goed>0).forEach(ps=>muteer({soort:'batch',receptId:ps.receptId,lot:b.code,
+      tht:iso(thtVan(b,receptVan(b,ps.receptId))),aantal:ps.goed,reden:'batch '+b.code+' afgerond (telling 6 dec)'})) }catch(e){}
+    try{ perSmaak.filter(ps=>ps.afkeur>0).forEach(ps=>muteer({soort:'breuk',receptId:ps.receptId,lot:b.code,
+      tht:iso(thtVan(b,receptVan(b,ps.receptId))),aantal:0,reden:ps.afkeur+' afkeur bij productie'})) }catch(e){}
+    try{ boekVerbruik(b) }catch(e){}
+    try{ batchKostenVast(b) }catch(e){}
+    b.logs=b.logs||[];
+    b.logs.push({id:uid(),datum:datum,tijd:'—',status:afk?'let':'ok',type:'afronden',titel:goed+' goed, '+afk+' afkeur',
+      sub:perSmaak.map(p=>(receptVan(b,p.receptId)||{}).naam+' '+p.goed).join(' · ')+' — uit telling mallen 6 dec'});
+  };
+  sluit(bW,'2026-11-29'); sluit(bM,'2026-12-06');
+  /* alles wat nog op oudere lots staat maar niet geteld is: eruit. Daarna precies op de telling. */
+  const nieuw=['CB-20261122-01','CB-20261129-01','CB-20261204-01'];
+  const lotsVan=rid=>{ const m={}; (S.mutaties||[]).forEach(x=>{ if(x&&x.receptId===rid){ m[x.lot]=m[x.lot]||{aantal:0,tht:x.tht}; m[x.lot].aantal+=(+x.aantal||0); if(x.tht&&!m[x.lot].tht) m[x.lot].tht=x.tht } }); return m };
+  (S.recepten||[]).forEach(r=>{ if(!r) return;
+    const t=telling[r.naam]===undefined?0:telling[r.naam];
+    const lots=lotsVan(r.id);
+    Object.entries(lots).forEach(([lot,v])=>{ if(v.aantal>0&&!nieuw.includes(lot))
+      muteer({soort:'correctie',receptId:r.id,lot,tht:v.tht,aantal:-v.aantal,reden:'telling 6 dec: niet meer aanwezig'}) });
+    const rest=saldo(r.id)-t;
+    if(rest!==0){ const l2=lotsVan(r.id); const lot=['CB-20261204-01','CB-20261129-01','CB-20261122-01'].find(l=>l2[l])||Object.keys(l2)[0];
+      if(lot) muteer({soort:'correctie',receptId:r.id,lot,tht:(l2[lot]||{}).tht,aantal:-rest,reden:'telling 6 dec'}) }
+  });
+  const tot=Object.values(telling).reduce((a,b)=>a+b,0);
+  setTimeout(()=>toast('Voorraad op de telling gezet: '+tot.toLocaleString('nl-NL')+' bonbons.'),1800);
   return true;
 }
 /* v1028: batch melk 22 nov vastgelegd (Hamza startte hem niet in de app) */
