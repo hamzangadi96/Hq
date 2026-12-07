@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1052 · 7 dec 2026';
+const APPVERSIE='v1053 · 7 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6412,7 +6412,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -15206,6 +15206,29 @@ function eenmaligAmandel7dec(){
   if(!alsLijst(S.samenstelling['Amandelpasta']).length) S.samenstelling['Amandelpasta']=[{naam:'amandelen',al:['noten'],pct:'100'}];
   return true;
 }
+/* v1053: ritten 4 t/m 7 dec zoals Hamza ze doorgaf (aantal keer heen en terug, 14 km per rit).
+   Werkt als aanvulling: wat er voor die dag al staat telt mee. */
+function ritDagen(lijst,sleutel){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig[sleutel]) return false;
+  S.eenmalig[sleutel]=Date.now();
+  S.ritten=S.ritten||[];
+  const plek=a=>({tijd:'',lat:null,lon:null,adres:a,naam:null});
+  const THUIS='Tongelaar 34, Waalwijk', WERK='Alcoalaan 8D, Drunen';
+  Object.entries(lijst).forEach(([datum,keer])=>{
+    const al=S.ritten.filter(x=>x&&x.datum===datum&&x.zakelijk!==false&&/werkplaats|bedrijfsruimte/i.test(x.reden||'')).length;
+    let nodig=keer*2-al;
+    for(let k=0;nodig>0;k++,nodig--){
+      const heen=(al+k)%2===0, id='rit-dag-'+datum+'-'+k;
+      if(S.ritten.some(x=>x&&x.id===id)) continue;
+      S.ritten.push({id,datum,km:14,reden:'Rit naar bedrijfsruimte',zakelijk:true,bron:'register',retour:true,
+        opm:'Doorgegeven: '+keer+'× heen en terug, 14 km per rit',
+        start:plek(heen?THUIS:WERK),eind:plek(heen?WERK:THUIS),standBegin:null,standEind:null,punten:0});
+    }
+  });
+  return true;
+}
+function eenmaligRitten7dec(){ return ritDagen({'2026-12-04':2,'2026-12-05':3,'2026-12-06':2,'2026-12-07':4},'ritten7dec') }
 /* v1049: telling 6 dec (WhatsApp-lijst mallen x 24). Witte batch 29 nov en melkbatch
    4 dec afgerond met wat er geteld is; oude restjes (24 en 27 okt) eruit, zodat de
    voorraad per smaak precies de telling is. Eenmalig. */
