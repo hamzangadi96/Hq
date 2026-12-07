@@ -5090,6 +5090,7 @@ button.hoofdkaart.hk2:active{background:var(--bg)}
 .et102b small{display:block;font-weight:700;font-size:7.8pt;margin-top:.3mm}
 .et102m{width:34mm;height:5.08mm;display:block;object-fit:contain}
 .et102i{font-size:7pt;line-height:1.28;font-weight:700;letter-spacing:.01em}
+.et102s{margin-top:1mm;font-weight:700}
 .et102i b{font-weight:900}
 .et102v{margin-top:auto;padding-top:1.6mm}
 .et102f{display:grid;grid-template-columns:1.1fr 1.05fr 1.25fr;border-top:.4mm solid #000;border-bottom:.4mm solid #000}
@@ -5449,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1049 · 6 dec 2026';
+const APPVERSIE='v1050 · 7 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6411,7 +6412,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -6597,10 +6598,19 @@ const BEDRIJF={
 /* v846: een basisrecept (bijv. Gezouten karamel) in een laag is zelf geen
    product. Voor kostprijs, voedingswaarde, allergenen en etiket rekenen we
    door naar wat erin zit, naar verhouding. */
-function basisUitklap(x){
-  const b=x&&x.basis&&basisVan(x.basis), bi=b?alsLijst(b.ing).filter(y=>y.naam&&!y.basis):[];
+/* v1050: een basisrecept in een basisrecept (hazelnootpasta in hazelnootganache)
+   viel eerst weg, en daarmee de hazelnoten en het allergeen op het etiket.
+   Nu klappen we ook die verder uit. */
+function basisUitklap(x,diep){
+  diep=diep||0;
+  const b=x&&x.basis&&basisVan(x.basis), bi=b?alsLijst(b.ing).filter(y=>y&&y.naam):[];
   const bs=bi.reduce((s,y)=>s+getalIn0(y.deel),0);
-  return bs?bi.map(y=>({naam:y.naam,gram:x.gram*getalIn0(y.deel)/bs})):[x];
+  if(!bs) return [x];
+  const uit=[];
+  bi.forEach(y=>{ const g=x.gram*getalIn0(y.deel)/bs;
+    if(y.basis&&diep<4&&y.basis!==x.basis) basisUitklap({naam:y.naam,gram:g,basis:y.basis},diep+1).forEach(z=>uit.push(z));
+    else uit.push({naam:y.naam,gram:g}) });
+  return uit;
 }
 function smaakIngredienten(r){
   const map={};
@@ -15186,6 +15196,16 @@ function eenmaligAfsluit22nov(){
     titel:afk+' bonbons afgekeurd (kleur bleef in de mal)',sub:'Actie: apart gezet, niet voor verkoop als A-kwaliteit. Bestemming later besluiten (B-keuze, eigen gebruik of afvoeren) en vastleggen als derving.'});
   return true;
 }
+/* v1050: amandelpasta had geen samenstelling en geen allergeen. Je maakt hem zelf van amandelen. */
+function eenmaligAmandel7dec(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.amandel7dec) return false;
+  S.eenmalig.amandel7dec=Date.now();
+  S.allerg=S.allerg||{}; S.samenstelling=S.samenstelling||{};
+  const a=alsLijst(S.allerg['Amandelpasta']); if(!a.includes('noten')) S.allerg['Amandelpasta']=a.concat('noten');
+  if(!alsLijst(S.samenstelling['Amandelpasta']).length) S.samenstelling['Amandelpasta']=[{naam:'amandelen',al:['noten'],pct:'100'}];
+  return true;
+}
 /* v1049: telling 6 dec (WhatsApp-lijst mallen x 24). Witte batch 29 nov en melkbatch
    4 dec afgerond met wat er geteld is; oude restjes (24 en 27 okt) eruit, zodat de
    voorraad per smaak precies de telling is. Eenmalig. */
@@ -15601,6 +15621,16 @@ function etKleuren(inh){
   const enrs=[]; kl.forEach(k=>{ const e=kleurInhoud(k).enrs; if(!e.length) mist.push(k.naam); e.forEach(x=>String(x).split(/[,;]\s*/).forEach(y=>{ y=y.trim(); if(y&&!enrs.includes(y)) enrs.push(y) })) });
   return {kl,enrs,mist};
 }
+/* v1050: voorzorgsvermelding. Alles wat in je werkplaats verwerkt wordt, kan als
+   spoor in elke bonbon terechtkomen (gedeelde mallen, spuitzakken, tafel). */
+function etSporen(){
+  const set=new Set();
+  (S.recepten||[]).filter(r=>r&&!r.verborgen).forEach(r=>{ try{ smaakAllergenen(r).forEach(k=>set.add(k)) }catch(e){} });
+  const nm={pinda:"pinda's",noten:'noten',sesam:'sesam',gluten:'gluten',melk:'melk',soja:'soja',ei:'ei',lupine:'lupine',mosterd:'mosterd',selderij:'selderij',sulfiet:'sulfiet'};
+  const l=['pinda','noten','sesam','gluten','ei','melk','soja','lupine','mosterd','selderij','sulfiet'].filter(k=>set.has(k)).map(k=>nm[k]);
+  if(!l.length) return '';
+  return 'Gemaakt in een werkplaats waar ook '+(l.length>1?l.slice(0,-1).join(', ')+' en '+l.slice(-1):l[0])+' worden verwerkt. Kan sporen hiervan bevatten.';
+}
 function etiket102HTML(inh,o){
   /* kleurstoffen staan op verzoek (9 nov) niet op het label; etKleuren() blijft
      beschikbaar voor als de E-nummers bij Kleuren zijn ingevuld */
@@ -15611,7 +15641,7 @@ function etiket102HTML(inh,o){
   const sub=!choc.length?'Assortiment':choc.length===1?'Assortiment van '+los[choc[0]]:'Assortiment van '+choc.slice(0,-1).map(c=>deel[c]).join(', ')+' en '+(choc.slice(-1)[0]==='melk'?'melkchocolade':deel[choc.slice(-1)[0]]+' chocolade');
   return `<div class="et102"><div class="et102k"><div class="et102b">Handgemaakte bonbons<small>${esc(sub)}</small></div>
     <img class="et102m" src="assets/woordmerk.svg" width="129" height="19" style="width:34mm;height:5.08mm" alt="Cacaoboetiek"></div>
-    <div class="et102i" style="font-size:${pt}pt"><b>Ingrediënten:</b> ${decl}.</div>
+    <div class="et102i" style="font-size:${pt}pt"><b>Ingrediënten:</b> ${decl}.<div class="et102s">Allergenen: zie <b>vetgedrukt</b>. ${esc(etSporen())}</div></div>
     <div class="et102v"><div class="et102f"><div>Netto-inhoud<b>${o.stuks||inh.stuks} bonbons · ${o.gram||Math.round(inh.totaal)} g</b></div><div>Ten minste houdbaar tot<b>${esc(o.tht||'')}</b></div><div>Lotnummer<b style="${String(o.lot||'').includes(',')?'font-size:6.2pt;line-height:1.25':''}">${esc(o.lot||'').replace(/, /g,'<br>')}</b></div></div>
     <div class="et102a"><span>${esc(o.bewaar||'Koel en droog bewaren, 15–18 °C.')}<br><b style="color:#18181b">Het lekkerst binnen 2 weken na ontvangst.</b></span><span style="text-align:right">Cacaoboetiek · Alcoalaan 8D<br>5151 RW Drunen</span></div></div></div>`;
 }
