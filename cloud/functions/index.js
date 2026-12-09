@@ -369,7 +369,10 @@ function zending(o, nr, keuze) {
 
   const ontvanger = {
     cc: String(a.country_code || 'NL').toUpperCase(),
-    city: String(a.city || ''),
+    /* Shopify geeft soms "'s-Gravenhage (Den Haag), Zuid-Holland": MyParcel wil max 30 tekens */
+    city: (() => { let c = String(a.city || '').split(',')[0].trim();
+      const m = c.match(/\(([^)]+)\)/); if (m && c.length > 30) c = m[1];
+      c = c.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || c; return c.slice(0, 30); })(),
     street: straat,
     number: nummer,
     postal_code: String(a.zip || '').replace(/\s+/g, '').toUpperCase(),
