@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1066 · 15 dec 2026';
+const APPVERSIE='v1067 · 15 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6412,7 +6412,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec(),eenmaligOfferteNr15dec()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -15270,6 +15270,16 @@ function eenmaligBezorg1367(){
 /* v1049: telling 6 dec (WhatsApp-lijst mallen x 24). Witte batch 29 nov en melkbatch
    4 dec afgerond met wat er geteld is; oude restjes (24 en 27 okt) eruit, zodat de
    voorraad per smaak precies de telling is. Eenmalig. */
+/* 15 dec: offertenummers van OF-2026-001 naar OF-20261215-001 (zoals factuurnummers) */
+function eenmaligOfferteNr15dec(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.offNr15dec) return false;
+  S.eenmalig.offNr15dec=Date.now();
+  const tel={};
+  alsLijst(S.offertes).forEach(o=>{ if(!o||!/^OF-\d{4}-\d+$/.test(o.nr||'')) return;
+    const d=String(o.datum||vandaag()).replace(/-/g,''); tel[d]=(tel[d]||0)+1; o.nr='OF-'+d+'-'+String(tel[d]).padStart(3,'0') });
+  return true;
+}
 /* 15 dec: bedrijfsprofiel aanvullen met de KvK-gegevens (alleen lege velden of het onvolledige adres) */
 function eenmaligBedrijf15dec(){
   S.eenmalig=S.eenmalig||{};
@@ -21811,7 +21821,8 @@ function sheetBetaallink(){
    dan zet je hem met één knop door naar een betaallink + factuur; alles
    wordt dan al ingevuld. Klantgegevens blijven alleen op dit toestel (AVG). */
 function volgendOfferteNr(){
-  const j=vandaag().slice(0,4), voor='OF-'+j+'-';
+  /* zelfde opbouw als het factuurnummer (datum-volgnummer), met OF ervoor */
+  const voor='OF-'+vandaag().replace(/-/g,'')+'-';
   const nrs=alsLijst(S.offertes).map(x=>x&&x.nr).filter(x=>x&&String(x).indexOf(voor)===0).map(x=>parseInt(String(x).slice(voor.length),10)||0);
   return voor+String((nrs.length?Math.max.apply(null,nrs):0)+1).padStart(3,'0');
 }
