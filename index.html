@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1062 · 15 dec 2026';
+const APPVERSIE='v1063 · 15 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -21805,7 +21805,9 @@ function volgendOfferteNr(){
 }
 function offKlant(id){ try{ return JSON.parse(localStorage.getItem('hq-offerte-klant-'+id)||'null') }catch(e){ return null } }
 function offKlantZet(id,k){ try{ localStorage.setItem('hq-offerte-klant-'+id,JSON.stringify(k||{})) }catch(e){} }
-function offTotaal(o){ const sub=alsLijst(o.regels).reduce((t,x)=>t+(x.prijs||0)*(x.aantal||1),0), w=o.kW||0;
+function offTotaal(o){ const pct=o.kS==='pct'?Math.min(o.kW||0,100):0;
+  if(pct) return r2(alsLijst(o.regels).reduce((t,x)=>t+r2((x.prijs||0)*(x.aantal||1)*(1-pct/100)),0)+(o.vz==='verzenden'?(o.vzPrijs||0):o.vz==='bezorgen'?(o.bzPrijs||0):0));
+  const sub=alsLijst(o.regels).reduce((t,x)=>t+(x.prijs||0)*(x.aantal||1),0), w=o.kW||0;
   const kort=w>0?Math.min(sub,o.kS==='pct'?Math.round(sub*Math.min(w,100))/100:w):0;
   return sub-kort+(o.vz==='verzenden'?(o.vzPrijs||0):o.vz==='bezorgen'?(o.bzPrijs||0):0) }
 function sheetOfferteNieuw(){
@@ -21832,13 +21834,12 @@ function offerteHTML(o,klant){
   if(sm.length){ const doel=regels.find(r=>!/kaartje|lintje|sleeve|giftcard/i.test(r.oms||''))||regels[0]; if(doel) doel.detail=(doel.detail?doel.detail+'\n':'')+'Smaken: '+sm.join(', ') }
   if(o.vz==='bezorgen') regels.push({oms:blBezorgTitel(o.bzDatum),aantal:1,prijs:o.bzPrijs||0,btw:BTW_REST});
   else if(o.vz==='verzenden') regels.push({oms:'Verzending',aantal:1,prijs:o.vzPrijs||0,btw:BTW_REST});
-  else if(o.vz==='ophalen') regels.push({oms:'Ophalen in Drunen',aantal:1,prijs:0,btw:BTW_ETEN});
   const geldig=new Date((o.geldigTot||vandaag())+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
   return factuur2HTML({soort:'offerte',nr:o.nr,datum:o.datum,geldigTot:o.geldigTot,referentie:kl.referentie||'',
     klant:{naam:kl.naam||'',regels:String(kl.adres||'').split(/\n/).concat(kl.contact?String(kl.contact).split(/\n/):[]),kvk:kl.kvk||'',btw:kl.btw||''},
     banner:pct?String(pct).replace('.',',')+'% korting op ieder onderdeel':'',
     regels,extraKorting:kortEuro?{bedrag:kortEuro,btw:BTW_ETEN,tekst:'Korting'}:null,
-    voorwaarde:'Deze offerte is geldig tot en met '+geldig+'. Prijzen zijn inclusief btw. Akkoord? Laat het weten, dan ontvang je de factuur met een betaallink.'});
+    voorwaarde:'Deze offerte is geldig tot en met '+geldig+'. Prijzen zijn inclusief btw.'+(o.vz==='ophalen'?' De bestelling haal je op in Drunen.':'')+' Akkoord? Laat het weten, dan ontvang je de factuur met een betaallink.'});
 }
 let OFK=null;
 function sheetOfferte(id){
