@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1061 · 14 dec 2026';
+const APPVERSIE='v1062 · 15 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -20052,13 +20052,13 @@ function factuur2HTML(f){
   const heeftKort=rg.some(x=>x.korting);
   const k=f.klant||{};
   return `<div class="fact2">
-    <div class="f2kop"><div class="f2titel">FACTUUR</div>
+    <div class="f2kop"><div class="f2titel">${f.soort==='offerte'?'OFFERTE':'FACTUUR'}</div>
       <div class="f2merk">${b.logo?`<img src="${b.logo}" alt="" style="max-height:14mm;max-width:60mm">`:`<b>${esc(merkNaam())}</b><small>${esc((b.regel||'Raffinement').toUpperCase())}</small>`}</div></div>
     <div class="f2rij">
       <div class="l"><b>${esc(b.naam||'Cacaoboetiek')}</b><br>${adres.map(esc).join('<br>')}${b.contact?'<br>'+esc(String(b.contact).split('·')[0].trim()):''}${b.kvk?'<br>KvK '+esc(b.kvk):''}${b.btw?'<br>Btw-id '+esc(b.btw):''}</div>
-      <div class="r"><div class="f2kv"><span>Factuurnummer</span><b>${esc(f.nr||'')}</b></div>
-        <div class="f2kv"><span>Factuurdatum</span><b>${esc(new Date((f.datum||vandaag())+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}</b></div>
-        ${f.referentie?`<div class="f2kv"><span>Referentie</span><b>${esc(f.referentie)}</b></div>`:''}</div>
+      <div class="r"><div class="f2kv"><span>${f.soort==='offerte'?'Offertenummer':'Factuurnummer'}</span><b>${esc(f.nr||'')}</b></div>
+        <div class="f2kv"><span>${f.soort==='offerte'?'Offertedatum':'Factuurdatum'}</span><b>${esc(new Date((f.datum||vandaag())+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}</b></div>
+        ${f.geldigTot?`<div class="f2kv"><span>Geldig tot</span><b>${esc(new Date(f.geldigTot+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}</b></div>`:''}${f.referentie?`<div class="f2kv"><span>Referentie</span><b>${esc(f.referentie)}</b></div>`:''}</div>
     </div>
     ${(k.naam||(k.regels||[]).length)?`<div class="f2rij f2klant">
       <div class="l">${k.naam?`<b>${esc(k.naam)}</b>`:''}${(k.regels||[]).filter(Boolean).map(x=>'<br>'+esc(x)).join('')}</div>
@@ -20074,9 +20074,9 @@ function factuur2HTML(f){
     <div class="f2noot">${heeftKort?'Stukprijzen vóór korting. Regelbedragen na korting, exclusief btw.':'Regelbedragen exclusief btw.'}</div>
     <div class="f2tot"><div><span>Subtotaal</span><span>${euro(sub)}</span></div>
       ${perT.map(x=>`<div><span>Btw ${pc(x.t)}</span><span>${euro(x.btw)}</span></div>`).join('')}
-      <div class="f2eind"><span>Totaal te betalen</span><span>${euro(tot)}</span></div></div>
+      <div class="f2eind"><span>${f.soort==='offerte'?'Totaal':'Totaal te betalen'}</span><span>${euro(tot)}</span></div></div>
     ${f.stempel?`<div class="f2stempel">BETAALD</div>`:""}
-    <div class="f2bet"><b>Betaling</b>${f.betaling&&f.betaling.url&&!f.betaald?`<a class="lnk" data-pdflink="${esc(f.betaling.url)}" href="${esc(f.betaling.url)}">${esc(f.betaling.tekst||'Betaal via Shopify')}</a>`:`<span>${esc((f.betaling&&f.betaling.tekst)||'')}</span>`}</div>
+    <div class="f2bet"><b>${f.soort==='offerte'?'Voorwaarden':'Betaling'}</b>${f.soort==='offerte'?`<span>${esc(f.voorwaarde||'')}</span>`:f.betaling&&f.betaling.url&&!f.betaald?`<a class="lnk" data-pdflink="${esc(f.betaling.url)}" href="${esc(f.betaling.url)}">${esc(f.betaling.tekst||'Betaal via Shopify')}</a>`:`<span>${esc((f.betaling&&f.betaling.tekst)||'')}</span>`}</div>
     <div class="f2voet"><span>${[b.naam||'Cacaoboetiek'].concat(adres).concat(b.kvk?['KvK '+b.kvk]:[]).map(esc).join(' | ')}</span><span>1 / 1</span></div>
   </div>`;
 }
@@ -21717,7 +21717,8 @@ function sheetBetaallink(){
       <input class="inp" data-blaantal="${i}" type="text" inputmode="numeric" enterkeyhint="done" aria-label="Aantal" value="${x.aantal}" style="width:64px;height:38px;padding:0 4px;text-align:center;font-weight:700;border:1.5px solid var(--lijn,#ececee);background:#fff">
       <button type="button" class="stepbtn" style="width:38px;height:38px" data-blplus="${i}">${svg(I.plus)}</button></span></div>`;
   const recent=alsLijst(S.betaallinks).slice(-5).reverse();
-  sheet('Betaallink',
+  const OFM=BL.modus==='offerte';
+  sheet(OFM?(BL.offId?'Offerte aanpassen':'Offerte'):'Betaallink',
     `<div class="gl">${BL.regels.map(rij).join('')}
        <button type="button" class="lgnieuw" id="blProd">${svg(I.plus)}Product</button>
        <button type="button" class="lgnieuw" id="blEigen">${svg(I.plus)}Eigen bedrag</button>
@@ -21740,19 +21741,19 @@ function sheetBetaallink(){
        <div class="chips" id="blSm" style="flex-wrap:wrap;overflow:visible">${blSmaakOpties().map(n=>`<button type="button" class="chip klein${(BL.smaken||[]).includes(n)?' aan':''}" data-blsm="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="geen">Geen smaken gevonden.</span>'}</div></div>
      <div class="veld"><label>Notitie bij de order <span style="text-transform:none;font-weight:500">(bijv. aantallen per smaak)</span></label>
        <textarea class="inp" id="blNot" rows="2" placeholder="Bijv. 4× matcha aardbei, 4× pinda">${esc(BL.notitie)}</textarea></div>
-     <div class="veld"><label>Stempels geven</label>
+     ${OFM?'':`     <div class="veld"><label>Stempels geven</label>
        <div class="duo" id="blSt"><button data-v="ja" class="${blStempelsAan()?'aan':''}">Ja</button><button data-v="nee" class="${blStempelsAan()?'':'aan'}">Nee</button></div>
        <p class="hint" style="margin-top:6px">${blStempelsAan()?'De klant ziet in het bericht hoeveel stempels hij verdient.':'Geen stempels in het bericht'+(BL.kW>0?' (standaard bij korting)':'')+'. De order krijgt het label geen-stempels.'}</p></div>
      <div class="veld"><label>Mailadres klant <span style="text-transform:none;font-weight:500">(optioneel${blStempelsAan()?': dan sparen de stempels op zijn kaart':''})</span></label>
-       <input class="inp" id="blMail" type="email" inputmode="email" autocapitalize="off" placeholder="klant@voorbeeld.nl" value="${esc(BL.mail||'')}"></div>
+       <input class="inp" id="blMail" type="email" inputmode="email" autocapitalize="off" placeholder="klant@voorbeeld.nl" value="${esc(BL.mail||'')}"></div>`}
      ${blKorting()?`<div class="shrij"><span class="shn">Korting${BL.kS==='pct'?' '+String(BL.kW).replace('.',',')+'%':''}</span><span class="shw" style="color:var(--groen)">− ${blEuro(blKorting())}</span></div>`:''}
      <div class="shrij"><span class="shn"><b>Totaal</b><small>btw zit in de prijs</small></span><span class="shw"><b>${blEuro(blTotaal())}</b></span></div>
-     ${recent.length?`<div class="blokkop" style="margin-top:22px"><span class="eyebrow">Laatst gestuurd</span>
+     ${recent.length&&!OFM?`<div class="blokkop" style="margin-top:22px"><span class="eyebrow">Laatst gestuurd</span>
         <button class="kopknop" id="blVers">${svg(I.ververs||I.klok)}Status</button></div>
        <div class="gl">${recent.map(x=>`<div class="shrij"><span class="shn">${esc(x.naam)} · ${blEuro(x.totaal)}<small>${esc(x.datum||'')}${x.order?' · order '+esc(x.order):''}</small></span>
          <span class="shw${x.status==='COMPLETED'?'':' let'}">${x.status==='INGETROKKEN'?'ingetrokken':(x.status==='GEANNULEERD'||x.terug&&x.terug.geannuleerd)?'geannuleerd':x.terug&&x.terug.bedrag?'deels terug':x.status==='COMPLETED'?'betaald':'open'}</span>
          <button type="button" class="kopknop" data-blopn="${esc(x.id)}">WhatsApp</button></div>`).join('')}</div>`:''}`,
-    `<button class="prim" style="margin-top:0" id="blMaak" ${BL.regels.length?'':'disabled'}>${svg(I.euro)}Betaallink maken</button>`);
+    `<button class="prim" style="margin-top:0" id="blMaak" ${BL.regels.length?'':'disabled'}>${svg(OFM?I.doc:I.euro)}${OFM?(BL.offId?'Offerte bijwerken':'Offerte maken'):'Betaallink maken'}</button>`);
   $$('#sheetBody [data-blmin]').forEach(b=>b.onclick=()=>{ const x=BL.regels[+b.dataset.blmin]; x.aantal--; if(x.aantal<1) BL.regels.splice(+b.dataset.blmin,1); sheetBetaallink() });
   $$('#sheetBody [data-blplus]').forEach(b=>b.onclick=()=>{ BL.regels[+b.dataset.blplus].aantal++; sheetBetaallink() });
   $$('#sheetBody [data-blaantal]').forEach(b=>{ b.onfocus=()=>{ try{ b.select() }catch(e){} }; b.onkeydown=e=>{ if(e.key==='Enter') b.blur() } });
@@ -21766,7 +21767,7 @@ function sheetBetaallink(){
     BL.smaken=BL.smaken.includes(n)?BL.smaken.filter(x=>x!==n):BL.smaken.concat([n]); sheetBetaallink() });
   if($('#blVzP')) $('#blVzP').onchange=()=>{ const v=getalIn($('#blVzP').value); if(!isNaN(v)&&v>=0){ BL.vzPrijs=v; S.blVzPrijs=v; bewaarNu() } sheetBetaallink() };
   $('#blNot').oninput=()=>{ BL.notitie=$('#blNot').value };
-  $('#blMail').oninput=()=>{ BL.mail=$('#blMail').value.trim() };
+  if($('#blMail')) $('#blMail').oninput=()=>{ BL.mail=$('#blMail').value.trim() };
   $$('#blSt button').forEach(b=>b.onclick=()=>{ BL.st=b.dataset.v==='ja'; sheetBetaallink() });
   $$('#blKs button').forEach(b=>b.onclick=()=>{ BL.kS=b.dataset.v; sheetBetaallink() });
   $('#blKw').onchange=()=>{ const v=getalIn($('#blKw').value); BL.kW=!isNaN(v)&&v>0?Math.round(v*100)/100:0; if(BL.kS==='pct'&&BL.kW>100) BL.kW=100; sheetBetaallink() };
@@ -21775,6 +21776,7 @@ function sheetBetaallink(){
   if($('#blVers')) $('#blVers').onclick=blStatus;
   $$('#sheetBody [data-blopn]').forEach(b=>b.onclick=()=>{ const x=alsLijst(S.betaallinks).find(y=>y.id===b.dataset.blopn); if(x) sheetBetaallinkKlaar(x) });
   $('#blMaak').onclick=async()=>{
+    if(OFM) return offerteBewaar();
     const k=$('#blMaak'); k.disabled=true; k.textContent='Link maken…';
     try{
       const res=await roep('maakBetaallink',{regels:BL.regels.map(x=>x.variantId?{variantId:x.variantId,aantal:x.aantal}:{titel:x.stuks?x.titel+' ('+x.stuks+' stuks)':x.titel,prijs:x.prijs,aantal:x.aantal}),
@@ -21784,11 +21786,119 @@ function sheetBetaallink(){
         korting:blKorting(),kortingTekst:BL.kW>0&&BL.kS==='pct'?String(BL.kW).replace('.',',')+'%':'',kortingPct:BL.kW>0&&BL.kS==='pct'?BL.kW:0,
         verzending:BL.vz==='verzenden'?(BL.vzPrijs||0):BL.vz==='bezorgen'?(BL.bzPrijs||0):0,ophalen:BL.vz==='ophalen',bezorgen:BL.vz==='bezorgen'?{datum:BL.bzDatum||''}:null,smaken:(BL.smaken||[]).slice(),stempels:res.klant&&blStempelsAan()?{spaar:res.spaar||0}:null,geenStempels:!blStempelsAan()});
       if(res.klant) BLKLANT[res.link.id]=res.klant;
+      if(BL.vanOfferte){ l.vanOfferte=BL.vanOfferte; const of=alsLijst(S.offertes).find(x=>x.id===BL.vanOfferte); if(of){ of.status='gefactureerd'; of.betaallink=l.id; of.gefactureerd=vandaag() } }
       if(res.klant) toast(res.nieuw?'Nieuwe klant aangemaakt; stempels gaan naar '+res.klant+'.':'Gekoppeld aan '+res.klant+'; die krijgt de stempels.');
       S.betaallinks=alsLijst(S.betaallinks).concat([l]).slice(-50); bewaarNu();
       BL=null; sheetBetaallinkKlaar(l);
     }catch(e){ k.disabled=false; k.innerHTML=svg(I.euro)+'Betaallink maken'; toast(fout(e)) }
   };
+}
+/* ═══════════ offertes ═══════════
+   Zelfde invoer als een betaallink, maar zonder Shopify: je krijgt een pdf
+   in je huisstijl met "OFFERTE" en een geldigheidsdatum. Zegt de klant ja,
+   dan zet je hem met één knop door naar een betaallink + factuur; alles
+   wordt dan al ingevuld. Klantgegevens blijven alleen op dit toestel (AVG). */
+function volgendOfferteNr(){
+  const j=vandaag().slice(0,4), voor='OF-'+j+'-';
+  const nrs=alsLijst(S.offertes).map(x=>x&&x.nr).filter(x=>x&&String(x).indexOf(voor)===0).map(x=>parseInt(String(x).slice(voor.length),10)||0);
+  return voor+String((nrs.length?Math.max.apply(null,nrs):0)+1).padStart(3,'0');
+}
+function offKlant(id){ try{ return JSON.parse(localStorage.getItem('hq-offerte-klant-'+id)||'null') }catch(e){ return null } }
+function offKlantZet(id,k){ try{ localStorage.setItem('hq-offerte-klant-'+id,JSON.stringify(k||{})) }catch(e){} }
+function offTotaal(o){ const sub=alsLijst(o.regels).reduce((t,x)=>t+(x.prijs||0)*(x.aantal||1),0), w=o.kW||0;
+  const kort=w>0?Math.min(sub,o.kS==='pct'?Math.round(sub*Math.min(w,100))/100:w):0;
+  return sub-kort+(o.vz==='verzenden'?(o.vzPrijs||0):o.vz==='bezorgen'?(o.bzPrijs||0):0) }
+function sheetOfferteNieuw(){
+  BL={modus:'offerte',regels:[],vz:'bezorgen',vzPrijs:typeof S.blVzPrijs==='number'?S.blVzPrijs:6.95,bzPrijs:0,notitie:'',kS:'pct',kW:0};
+  sheetBetaallink();
+}
+function offerteBewaar(){
+  S.offertes=alsLijst(S.offertes);
+  let o=BL.offId?S.offertes.find(x=>x.id===BL.offId):null;
+  if(!o){ o={id:'of-'+Date.now().toString(36),nr:volgendOfferteNr(),datum:vandaag(),geldigTot:iso(new Date(Date.now()+30*86400000)),status:'open'}; S.offertes.push(o) }
+  Object.assign(o,{regels:BL.regels.map(x=>Object.assign({},x)),vz:BL.vz,vzPrijs:BL.vzPrijs||0,bzPrijs:BL.bzPrijs||0,bzDatum:BL.bzDatum||'',
+    kS:BL.kS,kW:BL.kW||0,smaken:(BL.smaken||[]).slice(),notitie:BL.notitie||''});
+  BL=null; bewaarNu(); if(S.tab==='orders') render();
+  sheetOfferte(o.id);
+}
+function offerteHTML(o,klant){
+  const kl=klant||{};
+  const pct=o.kS==='pct'?(o.kW||0):0;
+  const sub=alsLijst(o.regels).reduce((t,x)=>t+(x.prijs||0)*(x.aantal||1),0);
+  const kortEuro=o.kS==='euro'&&o.kW>0?Math.min(sub,o.kW):0;
+  const regels=alsLijst(o.regels).map(x=>x.stuks?{oms:x.titel,aantal:x.stuks,prijs:x.prijs/x.stuks,btw:x.btw==='eten'?BTW_ETEN:BTW_REST,korting:pct,partij:true,detail:'Vaste prijs voor '+x.stuks+' stuks: '+euro(x.prijs)+' incl. btw'}
+    :{oms:x.titel+(x.variant&&!String(x.titel).includes(x.variant)?' · '+x.variant:''),aantal:x.aantal,prijs:x.prijs,btw:/kaartje|lintje|sleeve|giftcard/i.test(x.titel||'')?BTW_REST:BTW_ETEN,korting:pct});
+  const sm=alsLijst(o.smaken);
+  if(sm.length){ const doel=regels.find(r=>!/kaartje|lintje|sleeve|giftcard/i.test(r.oms||''))||regels[0]; if(doel) doel.detail=(doel.detail?doel.detail+'\n':'')+'Smaken: '+sm.join(', ') }
+  if(o.vz==='bezorgen') regels.push({oms:blBezorgTitel(o.bzDatum),aantal:1,prijs:o.bzPrijs||0,btw:BTW_REST});
+  else if(o.vz==='verzenden') regels.push({oms:'Verzending',aantal:1,prijs:o.vzPrijs||0,btw:BTW_REST});
+  else if(o.vz==='ophalen') regels.push({oms:'Ophalen in Drunen',aantal:1,prijs:0,btw:BTW_ETEN});
+  const geldig=new Date((o.geldigTot||vandaag())+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+  return factuur2HTML({soort:'offerte',nr:o.nr,datum:o.datum,geldigTot:o.geldigTot,referentie:kl.referentie||'',
+    klant:{naam:kl.naam||'',regels:String(kl.adres||'').split(/\n/).concat(kl.contact?String(kl.contact).split(/\n/):[]),kvk:kl.kvk||'',btw:kl.btw||''},
+    banner:pct?String(pct).replace('.',',')+'% korting op ieder onderdeel':'',
+    regels,extraKorting:kortEuro?{bedrag:kortEuro,btw:BTW_ETEN,tekst:'Korting'}:null,
+    voorwaarde:'Deze offerte is geldig tot en met '+geldig+'. Prijzen zijn inclusief btw. Akkoord? Laat het weten, dan ontvang je de factuur met een betaallink.'});
+}
+let OFK=null;
+function sheetOfferte(id){
+  const o=alsLijst(S.offertes).find(x=>x.id===id); if(!o) return;
+  if(!OFK||OFK.id!==id) OFK={id,klant:offKlant(id)||{naam:'',adres:'',kvk:'',btw:'',contact:''}};
+  const k=OFK.klant, kanDelen=!!(navigator.canShare&&window.File);
+  const st={open:'Open',akkoord:'Akkoord',afgewezen:'Afgewezen',gefactureerd:'Gefactureerd'}[o.status]||'Open';
+  sheet('Offerte '+o.nr,
+    `<div class="etvoorbeeld" style="padding:12px"><div class="schaal" id="ofSchaal">${offerteHTML(o,k)}</div></div>
+     <div class="shrij" style="margin-top:12px"><span class="shn"><b>${blEuro(offTotaal(o))}</b><small>${st}${o.gefactureerd?' op '+esc(o.gefactureerd):''}</small></span>
+       <button type="button" class="kopknop" id="ofAanpas">Aanpassen</button></div>
+     <div class="veld"><label>Geldig tot</label><input class="inp" id="ofGeldig" type="date" value="${esc(o.geldigTot||'')}"></div>
+     <div class="veld"><label>Klant op de offerte <span style="text-transform:none;font-weight:500">(blijft alleen op dit toestel)</span></label>
+       <button type="button" class="sec" id="ofFoto" style="margin:0 0 8px">${svg(I.camera||I.plus)}&nbsp; Screenshot van de gegevens</button>
+       <input type="file" id="ofFotoIn" accept="image/*" hidden>
+       <textarea class="inp" id="ofDump" rows="2" placeholder="…of plak hier alles in één keer: naam, adres, KvK, btw-id, mail"></textarea>
+       <input class="inp" id="ofKl" style="margin-top:8px" placeholder="Naam of bedrijf" value="${esc(k.naam||'')}">
+       <textarea class="inp" id="ofAd" rows="3" style="margin-top:8px" placeholder="Adres (t.a.v. …)">${esc(k.adres||'')}</textarea>
+       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+         <input class="inp" id="ofKvk" inputmode="numeric" placeholder="KvK" value="${esc(k.kvk||'')}">
+         <input class="inp" id="ofBtw" autocapitalize="characters" placeholder="Btw-id" value="${esc(k.btw||'')}"></div>
+       <textarea class="inp" id="ofCo" rows="1" style="margin-top:8px" placeholder="Mail / telefoon (optioneel)">${esc(k.contact||'')}</textarea>
+       <input class="inp" id="ofRef" style="margin-top:8px" placeholder="Referentie (optioneel, bijv. Kerstpakketten 2026)" value="${esc(k.referentie||'')}"></div>
+     <div class="lgvoet bvoet">
+       <button type="button" id="ofDeel">${kanDelen?'Pdf delen':'Pdf bewaren'}</button>
+       ${o.status==='open'?'<button type="button" id="ofOk">Klant akkoord</button>':''}
+       ${o.status==='open'||o.status==='akkoord'?'<button type="button" id="ofNee" style="color:var(--rood)">Afgewezen</button>':''}</div>`,
+    o.status==='gefactureerd'
+      ?`<button class="prim" style="margin-top:0" id="ofNaarBl">${svg(I.euro)}Bekijk de betaallink en factuur</button>`
+      :`<button class="prim" style="margin-top:0" id="ofFact">${svg(I.euro)}Omzetten naar factuur + betaallink</button>`);
+  setTimeout(()=>pasSchaal('ofSchaal'),20);
+  let tmr=null;
+  const lees=()=>{ OFK.klant={naam:$('#ofKl').value.trim(),adres:$('#ofAd').value.trim(),kvk:$('#ofKvk').value.replace(/\D/g,''),btw:$('#ofBtw').value.replace(/[\s.]/g,'').toUpperCase(),contact:$('#ofCo').value.trim(),referentie:$('#ofRef').value.trim()};
+    offKlantZet(id,OFK.klant); clearTimeout(tmr); tmr=setTimeout(()=>{ const s=$('#ofSchaal'); if(s){ s.innerHTML=offerteHTML(o,OFK.klant); pasSchaal('ofSchaal') } },400) };
+  ['#ofKl','#ofAd','#ofKvk','#ofBtw','#ofCo','#ofRef'].forEach(x=>$(x).oninput=lees);
+  $('#ofDump').oninput=()=>{ const d=klantUitTekst($('#ofDump').value); $('#ofKl').value=d.naam; $('#ofAd').value=d.adres; $('#ofKvk').value=d.kvk; $('#ofBtw').value=d.btw; $('#ofCo').value=d.contact; lees() };
+  $('#ofFoto').onclick=()=>$('#ofFotoIn').click();
+  $('#ofFotoIn').onchange=async ev=>{ const f=ev.target.files&&ev.target.files[0]; ev.target.value=''; if(!f) return;
+    const kn=$('#ofFoto'); kn.disabled=true; kn.textContent='Lezen…';
+    try{ const r=await roep('leesBedrijf',{foto:await verkleinFoto(f)}); if(!sheetOpen) return;
+      const pc=[r.postcode,(r.plaats||'').toUpperCase()].filter(Boolean).join('  ');
+      $('#ofKl').value=r.naam||''; $('#ofAd').value=[r.tav?'t.a.v. '+r.tav:'',r.straat,pc,r.land].filter(Boolean).join('\n');
+      $('#ofKvk').value=r.kvk||''; $('#ofBtw').value=r.btw||''; $('#ofCo').value=[r.mail,r.tel].filter(Boolean).join('\n'); lees();
+    }catch(e){ toast('Lezen lukte niet: '+fout(e)) }
+    finally{ if($('#ofFoto')){ $('#ofFoto').disabled=false; $('#ofFoto').innerHTML=svg(I.camera||I.plus)+'&nbsp; Screenshot van de gegevens' } } };
+  $('#ofGeldig').onchange=()=>{ if($('#ofGeldig').value){ o.geldigTot=$('#ofGeldig').value; bewaarNu(); $('#ofSchaal').innerHTML=offerteHTML(o,OFK.klant); pasSchaal('ofSchaal') } };
+  $('#ofAanpas').onclick=()=>{ BL={modus:'offerte',offId:o.id,regels:alsLijst(o.regels).map(x=>Object.assign({},x)),vz:o.vz,vzPrijs:o.vzPrijs,bzPrijs:o.bzPrijs,bzDatum:o.bzDatum,kS:o.kS,kW:o.kW,smaken:alsLijst(o.smaken).slice(),notitie:o.notitie||''}; sheetBetaallink() };
+  $('#ofDeel').onclick=async()=>{ const kn=$('#ofDeel'); kn.disabled=true; kn.textContent='Pdf maken…';
+    try{ const html=offerteHTML(o,OFK.klant);
+      if(kanDelen){ const blob=await factuurPdfBlob(html); const file=new File([blob],'Offerte '+o.nr+'.pdf',{type:'application/pdf'});
+        try{ await navigator.share({files:[file],text:'Hoi,\n\nHierbij de offerte van Cacaoboetiek ('+o.nr+'). Laat gerust weten als je vragen hebt of akkoord gaat.\n\nGroet,\nHamza\nCacaoboetiek'}) }catch(e){ if(!(e&&e.name==='AbortError')) throw e } }
+      else drukAf(`<div class="vel factuurvel">${html}</div>`,'Offerte '+o.nr,'@page{size:A4;margin:0}');
+    }catch(e){ toast('Delen lukte niet: '+fout(e)) } finally{ if($('#ofDeel')){ kn.disabled=false; kn.textContent=kanDelen?'Pdf delen':'Pdf bewaren' } } };
+  if($('#ofOk')) $('#ofOk').onclick=()=>{ o.status='akkoord'; o.akkoord=vandaag(); bewaarNu(); render(); sheetOfferte(id); toast('Akkoord genoteerd. Zet hem door naar een factuur als je klaar bent.') };
+  if($('#ofNee')) $('#ofNee').onclick=()=>{ const oud=o.status; o.status='afgewezen'; bewaarNu(); render(); dicht(); toast('Offerte '+o.nr+' afgewezen.',()=>{ o.status=oud; bewaarNu(); render() }) };
+  if($('#ofFact')) $('#ofFact').onclick=()=>{
+    BL={vanOfferte:o.id,regels:alsLijst(o.regels).map(x=>Object.assign({},x)),vz:o.vz,vzPrijs:o.vzPrijs||0,bzPrijs:o.bzPrijs||0,bzDatum:o.bzDatum||'',
+      kS:o.kS,kW:o.kW||0,smaken:alsLijst(o.smaken).slice(),notitie:[o.nr?'Offerte '+o.nr:'',o.notitie||''].filter(Boolean).join('\n'),mail:((OFK.klant.contact||'').match(/\S+@\S+\.\S+/)||[''])[0]};
+    toast('Alles uit de offerte staat klaar. Check het en maak de betaallink.'); sheetBetaallink() };
+  if($('#ofNaarBl')) $('#ofNaarBl').onclick=()=>{ const l=alsLijst(S.betaallinks).find(x=>x.id===o.betaallink); if(l) sheetBetaallinkKlaar(l); else toast('Die betaallink staat niet meer in de app.') };
 }
 async function sheetBetaalProducten(){
   if(!BLP){ sheet('Product kiezen','<p class="wdleeg">Producten ophalen uit Shopify…</p>','');
@@ -21954,7 +22064,7 @@ function sheetBetaallinkKlaar(l){
   const kanDelen=!!(navigator.canShare&&window.File);
   if(!l.kort&&!l.kortTry&&/DraftOrder/.test(l.id)){ l.kortTry=true;
     roep('betaallinkKort',{id:l.id}).then(r=>{ if(r&&r.kort){ l.kort=r.kort; bewaarNu(); const el=$('#blUrl'); if(el&&BLF&&BLF.id===l.id) el.textContent=l.kort } }).catch(()=>{}) }
-  BLF={id:l.id,met:kanDelen&&BLF&&BLF.id===l.id?BLF.met:kanDelen,klant:BLF&&BLF.id===l.id&&typeof BLF.klant==='object'?BLF.klant:{naam:'',adres:'',kvk:'',btw:'',contact:''},file:null,bezig:false};
+  BLF={id:l.id,met:kanDelen&&BLF&&BLF.id===l.id?BLF.met:kanDelen,klant:BLF&&BLF.id===l.id&&typeof BLF.klant==='object'?BLF.klant:(l.vanOfferte&&offKlant(l.vanOfferte))||{naam:'',adres:'',kvk:'',btw:'',contact:''},file:null,bezig:false};
   sheet('Betaallink klaar',
     `<div class="shrij"><span class="shn"><b>${esc(l.naam)}</b><small id="blUrl">${esc(l.kort||l.url)}</small></span><span class="shw"><b>${blEuro(l.totaal)}</b></span></div>
      ${kanDelen?`<div class="veld"><label>Factuur meesturen</label>
@@ -22090,7 +22200,13 @@ function ordersHTML(){
   let h='';
 
   h+=`<button class="prim" style="margin-top:0" onclick="sheetBetaallink()">${svg(I.euro)}&nbsp; Betaallink sturen</button>
+    <button class="sec" onclick="sheetOfferteNieuw()">${svg(I.doc)}&nbsp; Offerte maken</button>
     <button class="sec" data-nieuweorder>${svg(I.plus)}&nbsp; Order handmatig aanmaken</button>`;
+  const ofOpen=alsLijst(S.offertes).filter(x=>x&&x.status!=='gefactureerd'&&x.status!=='afgewezen').slice().reverse();
+  if(ofOpen.length) h+=`<div class="blokkop" style="margin-top:24px"><span class="eyebrow">Open offertes</span><span class="tel">${ofOpen.length}</span></div>
+    <div class="paneel">${ofOpen.slice(0,15).map(x=>{ const k=offKlant(x.id)||{}, verl=x.geldigTot&&x.geldigTot<vandaag();
+      return `<button class="arij" onclick="sheetOfferte('${esc(x.id)}')"><span class="naam">${esc(k.naam||x.nr)} · ${blEuro(offTotaal(x))}<small>${esc(x.nr)} · ${x.status==='akkoord'?'akkoord, nog factureren':verl?'verlopen':'geldig tot '+kort(new Date(x.geldigTot+'T12:00:00'))}</small></span>
+      <span class="stip ${x.status==='akkoord'?'groen':verl?'rood':'amber'}"></span><span class="pijl">${svg(I.pijl,'2')}</span></button>` }).join('')}</div>`;
 
   if(krap.length) h+=`<div class="melding amber" style="margin:20px 0 0">${svg(I.alarm,'2')}
     <span>${krap.length===1?'Eén order heeft':krap.length+' orders hebben'} niet genoeg voorraad.
