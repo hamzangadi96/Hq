@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1064 · 15 dec 2026';
+const APPVERSIE='v1065 · 15 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -21858,7 +21858,8 @@ function sheetOfferte(id){
   const o=alsLijst(S.offertes).find(x=>x.id===id); if(!o) return;
   if(!OFK||OFK.id!==id) OFK={id,klant:offKlant(id)||{naam:'',adres:'',kvk:'',btw:'',contact:''}};
   const k=OFK.klant, kanDelen=!!(navigator.canShare&&window.File);
-  const st={open:'Open',akkoord:'Akkoord',afgewezen:'Afgewezen',gefactureerd:'Gefactureerd'}[o.status]||'Open';
+  const st={open:'Nog niet verstuurd',verstuurd:'Verstuurd'+(o.verstuurd?' op '+kort(new Date(o.verstuurd+'T12:00:00')):'')+', wacht op antwoord',akkoord:'Klant is akkoord',afgewezen:'Afgewezen',gefactureerd:'Gefactureerd'}[o.status]||'Nog niet verstuurd';
+  const voorAkkoord=o.status==='open'||o.status==='verstuurd';
   sheet('Offerte '+o.nr,
     `<div class="etvoorbeeld" style="padding:12px"><div class="schaal" id="ofSchaal">${offerteHTML(o,k)}</div></div>
      <div class="shrij" style="margin-top:12px"><span class="shn"><b>${blEuro(offTotaal(o))}</b><small>${st}${o.gefactureerd?' op '+esc(o.gefactureerd):''}</small></span>
@@ -21876,12 +21877,16 @@ function sheetOfferte(id){
        <textarea class="inp" id="ofCo" rows="1" style="margin-top:8px" placeholder="Mail / telefoon (optioneel)">${esc(k.contact||'')}</textarea>
        <input class="inp" id="ofRef" style="margin-top:8px" placeholder="Referentie (optioneel, bijv. Kerstpakketten 2026)" value="${esc(k.referentie||'')}"></div>
      <div class="lgvoet bvoet">
-       <button type="button" id="ofDeel">${kanDelen?'Pdf delen':'Pdf bewaren'}</button>
-       ${o.status==='open'?'<button type="button" id="ofOk">Klant akkoord</button>':''}
-       ${o.status==='open'||o.status==='akkoord'?'<button type="button" id="ofNee" style="color:var(--rood)">Afgewezen</button>':''}</div>`,
+       ${voorAkkoord?'':`<button type="button" id="ofDeel">${kanDelen?'Offerte opnieuw delen':'Offerte bewaren'}</button>`}
+       ${voorAkkoord?'<button type="button" id="ofOk">Klant is akkoord</button>':''}
+       ${voorAkkoord||o.status==='akkoord'?'<button type="button" id="ofNee" style="color:var(--rood)">Afgewezen</button>':''}</div>
+     ${voorAkkoord?`<p class="hint">Stap 1: stuur de offerte. Zegt de klant ja, tik dan op <b>Klant is akkoord</b>; pas daarna maak je de factuur.</p>`:''}`,
     o.status==='gefactureerd'
       ?`<button class="prim" style="margin-top:0" id="ofNaarBl">${svg(I.euro)}Bekijk de betaallink en factuur</button>`
-      :`<button class="prim" style="margin-top:0" id="ofFact">${svg(I.euro)}Omzetten naar factuur + betaallink</button>`);
+      :o.status==='akkoord'
+      ?`<button class="prim" style="margin-top:0" id="ofFact">${svg(I.euro)}Factuur + betaallink maken</button>`
+      :o.status==='afgewezen'?''
+      :`<button class="prim" style="margin-top:0" id="ofDeel">${svg(I.praat||I.doc)}${o.status==='verstuurd'?'Offerte opnieuw sturen':'Offerte sturen'}</button>`);
   setTimeout(()=>pasSchaal('ofSchaal'),20);
   let tmr=null;
   const lees=()=>{ OFK.klant={naam:$('#ofKl').value.trim(),adres:$('#ofAd').value.trim(),kvk:$('#ofKvk').value.replace(/\D/g,''),btw:$('#ofBtw').value.replace(/[\s.]/g,'').toUpperCase(),contact:$('#ofCo').value.trim(),referentie:$('#ofRef').value.trim()};
@@ -21899,13 +21904,15 @@ function sheetOfferte(id){
     finally{ if($('#ofFoto')){ $('#ofFoto').disabled=false; $('#ofFoto').innerHTML=svg(I.camera||I.plus)+'&nbsp; Screenshot van de gegevens' } } };
   $('#ofGeldig').onchange=()=>{ if($('#ofGeldig').value){ o.geldigTot=$('#ofGeldig').value; bewaarNu(); $('#ofSchaal').innerHTML=offerteHTML(o,OFK.klant); pasSchaal('ofSchaal') } };
   $('#ofAanpas').onclick=()=>{ BL={modus:'offerte',offId:o.id,regels:alsLijst(o.regels).map(x=>Object.assign({},x)),vz:o.vz,vzPrijs:o.vzPrijs,bzPrijs:o.bzPrijs,bzDatum:o.bzDatum,kS:o.kS,kW:o.kW,smaken:alsLijst(o.smaken).slice(),notitie:o.notitie||''}; sheetBetaallink() };
-  $('#ofDeel').onclick=async()=>{ const kn=$('#ofDeel'); kn.disabled=true; kn.textContent='Pdf maken…';
+  if($('#ofDeel')) $('#ofDeel').onclick=async()=>{ const kn=$('#ofDeel'); kn.disabled=true; kn.textContent='Pdf maken…';
     try{ const html=offerteHTML(o,OFK.klant);
       if(kanDelen){ const blob=await factuurPdfBlob(html); const file=new File([blob],'Offerte '+o.nr+'.pdf',{type:'application/pdf'});
-        try{ await navigator.share({files:[file],text:'Hoi,\n\nHierbij de offerte van Cacaoboetiek ('+o.nr+'). Laat gerust weten als je vragen hebt of akkoord gaat.\n\nGroet,\nHamza\nCacaoboetiek'}) }catch(e){ if(!(e&&e.name==='AbortError')) throw e } }
-      else drukAf(`<div class="vel factuurvel">${html}</div>`,'Offerte '+o.nr,'@page{size:A4;margin:0}');
-    }catch(e){ toast('Delen lukte niet: '+fout(e)) } finally{ if($('#ofDeel')){ kn.disabled=false; kn.textContent=kanDelen?'Pdf delen':'Pdf bewaren' } } };
-  if($('#ofOk')) $('#ofOk').onclick=()=>{ o.status='akkoord'; o.akkoord=vandaag(); bewaarNu(); render(); sheetOfferte(id); toast('Akkoord genoteerd. Zet hem door naar een factuur als je klaar bent.') };
+        let gedeeld=false;
+        try{ await navigator.share({files:[file],text:'Hoi,\n\nHierbij de offerte van Cacaoboetiek ('+o.nr+'). Laat gerust weten als je vragen hebt of akkoord gaat.\n\nGroet,\nHamza\nCacaoboetiek'}); gedeeld=true }catch(e){ if(!(e&&e.name==='AbortError')) throw e }
+        if(gedeeld&&o.status==='open'){ o.status='verstuurd'; o.verstuurd=vandaag(); bewaarNu(); render(); return sheetOfferte(id) } }
+      else { drukAf(`<div class="vel factuurvel">${html}</div>`,'Offerte '+o.nr,'@page{size:A4;margin:0}'); if(o.status==='open'){ o.status='verstuurd'; o.verstuurd=vandaag(); bewaarNu() } }
+    }catch(e){ toast('Delen lukte niet: '+fout(e)) } finally{ if($('#ofDeel')){ kn.disabled=false; kn.textContent='Offerte sturen' } } };
+  if($('#ofOk')) $('#ofOk').onclick=()=>{ o.status='akkoord'; o.akkoord=vandaag(); bewaarNu(); render(); sheetOfferte(id); toast('Akkoord genoteerd. Maak de factuur zodra je wilt.') };
   if($('#ofNee')) $('#ofNee').onclick=()=>{ const oud=o.status; o.status='afgewezen'; bewaarNu(); render(); dicht(); toast('Offerte '+o.nr+' afgewezen.',()=>{ o.status=oud; bewaarNu(); render() }) };
   if($('#ofFact')) $('#ofFact').onclick=()=>{
     BL={vanOfferte:o.id,regels:alsLijst(o.regels).map(x=>Object.assign({},x)),vz:o.vz,vzPrijs:o.vzPrijs||0,bzPrijs:o.bzPrijs||0,bzDatum:o.bzDatum||'',
@@ -22218,7 +22225,7 @@ function ordersHTML(){
   const ofOpen=alsLijst(S.offertes).filter(x=>x&&x.status!=='gefactureerd'&&x.status!=='afgewezen').slice().reverse();
   if(ofOpen.length) h+=`<div class="blokkop" style="margin-top:24px"><span class="eyebrow">Open offertes</span><span class="tel">${ofOpen.length}</span></div>
     <div class="paneel">${ofOpen.slice(0,15).map(x=>{ const k=offKlant(x.id)||{}, verl=x.geldigTot&&x.geldigTot<vandaag();
-      return `<button class="arij" onclick="sheetOfferte('${esc(x.id)}')"><span class="naam">${esc(k.naam||x.nr)} · ${blEuro(offTotaal(x))}<small>${esc(x.nr)} · ${x.status==='akkoord'?'akkoord, nog factureren':verl?'verlopen':'geldig tot '+kort(new Date(x.geldigTot+'T12:00:00'))}</small></span>
+      return `<button class="arij" onclick="sheetOfferte('${esc(x.id)}')"><span class="naam">${esc(k.naam||x.nr)} · ${blEuro(offTotaal(x))}<small>${esc(x.nr)} · ${x.status==='akkoord'?'akkoord, nog factureren':verl?'verlopen':(x.status==='verstuurd'?'verstuurd · ':'nog niet verstuurd · ')+'geldig tot '+kort(new Date(x.geldigTot+'T12:00:00'))}</small></span>
       <span class="stip ${x.status==='akkoord'?'groen':verl?'rood':'amber'}"></span><span class="pijl">${svg(I.pijl,'2')}</span></button>` }).join('')}</div>`;
 
   if(krap.length) h+=`<div class="melding amber" style="margin:20px 0 0">${svg(I.alarm,'2')}
