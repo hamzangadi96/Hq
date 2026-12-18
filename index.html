@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1069 · 18 dec 2026';
+const APPVERSIE='v1070 · 18 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6412,7 +6412,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligRitten15dec(),eenmaligRitten17dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec(),eenmaligOfferteNr15dec()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligRitten15dec(),eenmaligRitten17dec(),eenmaligBatch18dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec(),eenmaligOfferteNr15dec()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -15255,6 +15255,37 @@ function eenmaligRitten13dec(){ return ritDagen({'2026-12-13':1},'ritten2026-12-
 function eenmaligRitten14dec(){ return ritDagen({'2026-12-14':2},'ritten2026-12-14') }
 function eenmaligRitten15dec(){ return ritDagen({'2026-12-15':2},'ritten2026-12-15') }
 function eenmaligRitten17dec(){ return ritDagen({'2026-12-17':2},'ritten2026-12-17') }
+/* v1070: productie 18–20 dec, wit + melk, 6 smaken x 9 mallen elk. Alles wat vanaf 18 dec is ingescand gaat in deze batches (Hamza) */
+const PP_WIT18=['Pistache & rode vruchten','Amandel & mango','Matcha & aardbei','Vanille & blauwe bessen','Vanille & hazelnoot','Dubai (wit)'];
+function eenmaligBatch18dec(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.batch18dec) return false;
+  if(!Array.isArray(S.recepten)||!S.recepten.length) return false;
+  S.eenmalig.batch18dec=Date.now();
+  S.batches=S.batches||[]; S.planning=S.planning||[];
+  const VANAF='2026-12-18';
+  const gemaakt=[];
+  [['melk',PP_MELK],['wit',PP_WIT18]].forEach(([choc,namen])=>{
+    let b=S.batches.find(x=>x&&x.chocolade===choc&&String(x.startDatum||'')>=VANAF);
+    if(!b){
+      const p=S.planning.find(x=>x&&x.chocolade===choc&&String(x.datum||'')>=VANAF&&String(x.datum||'')<='2026-12-20');
+      let regels=p?JSON.parse(JSON.stringify(p.regels||[])):namen.map(n=>(S.recepten||[]).find(r=>r&&r.naam===n&&!r.archief)).filter(Boolean)
+        .map(r=>{ let h=24; try{ h=malHoltes(r.id)||24 }catch(e){} return {receptId:r.id,mallen:9,aantal:9*h} });
+      if(!regels.length) return;
+      const kopie={}; regels.forEach(rg=>{ const r=recept(rg.receptId); if(r) kopie[rg.receptId]=JSON.parse(JSON.stringify(r)) });
+      const voor='CB-20261218-', nrs=S.batches.filter(x=>x&&String(x.code||'').indexOf(voor)===0).map(x=>parseInt(String(x.code).slice(voor.length),10)||0);
+      b={id:uid(),code:voor+pad((nrs.length?Math.max.apply(null,nrs):0)+1),chocolade:choc,regels,gestart:nu(),startDatum:VANAF,
+        status:'bezig',dagen:[],lots:{},logs:[],resultaat:null,recepten:kopie,werkplan:(S.werkplan||[]).slice(),handmatig:true};
+      if(p){ b.uitPlan=p.id; S.planning=S.planning.filter(x=>x!==p) }
+      S.batches.push(b);
+    }
+    b.lotsVanaf=VANAF;
+    try{ lotsKoppelen942(b) }catch(e){}
+    gemaakt.push(b);
+  });
+  if(gemaakt.length){ S.productieplan=Object.assign({},S.productieplan||{},{mallen:9}); S.tab='productie'; S.batchId=gemaakt[0].id; S.open=null }
+  return true;
+}
 /* bezorgrit order #1367 CargoSense, ma 14 dec: vanuit Waalwijk, 122 km per kant (Apple Kaarten, snelste route) */
 function eenmaligBezorg1367(){
   S.eenmalig=S.eenmalig||{};
