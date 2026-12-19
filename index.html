@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1073 · 19 dec 2026';
+const APPVERSIE='v1074 · 19 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -15258,6 +15258,15 @@ function eenmaligRitten17dec(){ return ritDagen({'2026-12-17':2},'ritten2026-12-
 function eenmaligRitten16en18dec(){ return ritDagen({'2026-12-16':2,'2026-12-18':3},'ritten2026-12-16-18') }
 /* v1073: alle kleine doosjes (kleinste maat, per kleur) op 100 stuks — telling 19 dec (Hamza) */
 function eenmaligDoosjes19dec(){
+  /* v1074: teruggedraaid — Hamza bedoelde de voorraad in Shopify, niet in HQ. Draai een eventuele boeking terug. */
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.doosjes19decTerug) return false;
+  S.eenmalig.doosjes19decTerug=Date.now();
+  const voor=(S.gmut||[]).length;
+  S.gmut=(S.gmut||[]).filter(m=>!(m&&m.reden==='Telling 19 dec: 100 per kleur'));
+  return voor!==S.gmut.length;
+}
+function eenmaligDoosjes19decOud(){
   S.eenmalig=S.eenmalig||{};
   if(S.eenmalig.doosjes19dec) return false;
   const arts=Object.keys(S.artikelen||{}).map(k=>Object.assign({k},S.artikelen[k]||{})).filter(a=>a.soort==='verpakking');
