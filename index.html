@@ -5450,7 +5450,7 @@ const I={
 };
 const svg=(p,w='1.7')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
-const APPVERSIE='v1076 · 19 dec 2026';
+const APPVERSIE='v1077 · 19 dec 2026';
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6412,7 +6412,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligRitten15dec(),eenmaligRitten17dec(),eenmaligRitten16en18dec(),eenmaligRitten19dec(),eenmaligDoosjesTerug19dec(),eenmaligBatch18dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec(),eenmaligOfferteNr15dec()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligRitten15dec(),eenmaligRitten17dec(),eenmaligRitten16en18dec(),eenmaligRitten19dec(),eenmaligGilze18dec(),eenmaligDoosjesTerug19dec(),eenmaligBatch18dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec(),eenmaligOfferteNr15dec()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -15258,6 +15258,19 @@ function eenmaligRitten17dec(){ return ritDagen({'2026-12-17':2},'ritten2026-12-
 function eenmaligRitten16en18dec(){ return ritDagen({'2026-12-16':2,'2026-12-18':3},'ritten2026-12-16-18') }
 /* v1073: alle kleine doosjes (kleinste maat, per kleur) op 100 stuks — telling 19 dec (Hamza) */
 /* v1074: de doosjes-telling hoorde in Shopify, niet in HQ — boekingen van v1073 terugdraaien */
+function eenmaligGilze18dec(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.gilze18dec) return false;
+  S.eenmalig.gilze18dec=Date.now();
+  S.ritten=S.ritten||[];
+  const plek=x=>({tijd:'',lat:null,lon:null,adres:x,naam:null});
+  const WP='Alcoalaan 8D, Drunen', HK='Henk Koenen, Phantom 4, Gilze';
+  [['h',WP,HK],['t',HK,WP]].forEach(([k,van,naar])=>{
+    const id='rit-gilze-2026-12-18-'+k; if(S.ritten.some(x=>x&&x.id===id)) return;
+    S.ritten.push({id,datum:'2026-12-18',km:32,reden:'Henk Koenen, Gilze',zakelijk:true,bron:'register',retour:true,
+      opm:'Werkplaats → Henk Koenen (Phantom 4, Gilze) en terug (geschat 32 km enkele reis)',start:plek(van),eind:plek(naar),standBegin:null,standEind:null,punten:0}) });
+  return true;
+}
 function eenmaligRitten19dec(){
   S.eenmalig=S.eenmalig||{};
   const a=ritDagen({'2026-12-19':2},'ritten2026-12-19');
