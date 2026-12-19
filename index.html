@@ -6412,7 +6412,7 @@ function firebaseStart(){
         if(eersteKeer||(d.bijgewerkt||0)>(S.bijgewerkt||0)){
           zetData(d); migreerChecks(); migreerBatches(); migreerGrond(); migreerPlanning();
           migreerOrders(); migreerBatches();
-          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligRitten15dec(),eenmaligRitten17dec(),eenmaligRitten16en18dec(),eenmaligDoosjes19dec(),eenmaligBatch18dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec(),eenmaligOfferteNr15dec()].some(Boolean)) setTimeout(bewaarNu,800);
+          if([eenmaligReconstructieSep12(),eenmaligReconstructieSepOkt(),eenmaligMallenOkt(),eenmaligWerkOkt(),eenmaligZondagGepland(),eenmaligRittenZa(),eenmaligBatch24okt(),eenmaligBatch27okt(),eenmaligEtiket09nov(),eenmaligRecept14nov(),eenmaligRecept14nov2(),eenmaligSpeculoos14nov(),eenmaligVerkocht14nov(),eenmaligPlan22nov(),eenmaligGianduja21nov(),eenmaligBatch22nov(),eenmaligAfsluit22nov(),eenmaligPlan29nov(),eenmaligBlauweBes28nov(),eenmaligGanaches28nov(),eenmaligBatch29nov(),eenmaligRapport29nov(),eenmaligKlimaat29nov(),eenmaligPlan4dec(),eenmaligRitten4kw(),eenmaligRit28nov(),eenmaligBoekhouderOkt(),eenmaligBatch4dec(),eenmaligTelling6dec(),eenmaligAmandel7dec(),eenmaligRitten7dec(),eenmaligRitten8dec(),eenmaligRitten9dec(),eenmaligRitten11dec(),eenmaligRitten12dec(),eenmaligRitten13dec(),eenmaligRitten14dec(),eenmaligRitten15dec(),eenmaligRitten17dec(),eenmaligRitten16en18dec(),eenmaligDoosjesTerug19dec(),eenmaligBatch18dec(),eenmaligBezorg1367(),eenmaligBatches942(),eenmaligHaccp943(),eenmaligEnten944(),eenmaligGroot945(),stroofwafel924(),eenmaligVoorraadNul14dec(),eenmaligBedrijf15dec(),eenmaligOfferteNr15dec()].some(Boolean)) setTimeout(bewaarNu,800);
           if(eenmaligRegister2026H1()){ setTimeout(bewaarNu,800); setTimeout(()=>toast('Kilometerregistratie jan–jun 2026 ingelezen · 5.906 km.'),1200); }
           setTimeout(async()=>{ await eenmaligRittenOkt(); await eenmaligRittenRecon2026(); await eenmaligRittenRecon2025(); },1500);
           lokaalSchrijf(d); render();
@@ -15257,6 +15257,15 @@ function eenmaligRitten15dec(){ return ritDagen({'2026-12-15':2},'ritten2026-12-
 function eenmaligRitten17dec(){ return ritDagen({'2026-12-17':2},'ritten2026-12-17') }
 function eenmaligRitten16en18dec(){ return ritDagen({'2026-12-16':2,'2026-12-18':3},'ritten2026-12-16-18') }
 /* v1073: alle kleine doosjes (kleinste maat, per kleur) op 100 stuks — telling 19 dec (Hamza) */
+/* v1074: de doosjes-telling hoorde in Shopify, niet in HQ — boekingen van v1073 terugdraaien */
+function eenmaligDoosjesTerug19dec(){
+  S.eenmalig=S.eenmalig||{};
+  if(S.eenmalig.doosjesTerug19dec) return false;
+  S.eenmalig.doosjesTerug19dec=Date.now();
+  const voor=(S.gmut||[]).length;
+  S.gmut=(S.gmut||[]).filter(m=>!(m&&m.reden==='Telling 19 dec: 100 per kleur'));
+  return S.gmut.length!==voor;
+}
 function eenmaligDoosjes19dec(){
   /* v1074: teruggedraaid — Hamza bedoelde de voorraad in Shopify, niet in HQ. Draai een eventuele boeking terug. */
   S.eenmalig=S.eenmalig||{};
